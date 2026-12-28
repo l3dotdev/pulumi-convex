@@ -1,0 +1,10 @@
+{
+  "name": "@l3dev/pulumi-convex",
+  "version": "1.0.0",
+  "description": "A Convex Pulumi resource package",
+  "main": "index.js",
+  "keywords": [],
+  "author": "l3dotdev",
+  "license": "MIT",
+  "packageManager": "pnpm@10.24.0"
+}
