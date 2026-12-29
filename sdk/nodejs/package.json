@@ -1,0 +1,36 @@
+{
+  "dependencies": {
+    "@pulumi/pulumi": "^3.278.0"
+  },
+  "description": "Native Convex infrastructure resources and explicit workspace code deployment.",
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "keywords": [
+    "pulumi",
+    "convex",
+    "database",
+    "native"
+  ],
+  "license": "MIT",
+  "main": "bin/index.js",
+  "name": "@l3dev/pulumi-convex",
+  "publishConfig": {
+    "access": "public"
+  },
+  "pulumi": {
+    "name": "convex",
+    "resource": true,
+    "version": "1.0.0"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "types": "bin/index.d.ts",
+  "version": "1.0.0"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "convex-sdk-consumer-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@l3dev/pulumi-convex": "workspace:*",
+    "@pulumi/pulumi": "3.278.0"
+  }
+}
