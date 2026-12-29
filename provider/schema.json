@@ -1,0 +1,3656 @@
+{
+  "name": "convex",
+  "displayName": "Convex",
+  "version": "1.0.0",
+  "description": "Native Convex Management API resources and explicit workspace code deployment.",
+  "keywords": [
+    "pulumi",
+    "convex",
+    "database",
+    "native"
+  ],
+  "license": "MIT",
+  "publisher": "l3dotdev",
+  "language": {
+    "nodejs": {
+      "dependencies": {
+        "@pulumi/pulumi": "^3.278.0"
+      },
+      "devDependencies": {
+        "@types/node": "24.10.1"
+      },
+      "packageDescription": "Native Convex infrastructure resources and explicit workspace code deployment.",
+      "packageName": "@l3dev/pulumi-convex",
+      "readme": "# @l3dev/pulumi-convex\n\nGenerated TypeScript SDK for the native Convex Pulumi provider.\n\nNine infrastructure resource families, twenty-five pinned read-only functions,\nexplicit recovery/membership/domain/local-AI operation receipts, and a separate\ninstalled-workspace CodeDeployment are implemented with offline fixtures.\nTeamCreation is restricted/unverified with execution unconditionally disabled.\nCode deployment requires the application's installed convex 1.52.0 and Node \u003e=22;\ndryRunOnPreview defaults false and unknown prerequisites visibly skip validation.\nCode/operation receipt deletion never undoes deployed code or remote actions.\nTheir import/static lookup is unsupported. Short-lived tokens are not auto-renewed.\nUse Output queries for secret propagation; plain Promise invokes require explicit\npulumi.secret wrapping for sensitive default values, member/invitation emails and\naudit metadata. No live comprehensive pass or publication is claimed.\nCandidate artifacts and release-host configuration remain separately verified.\n",
+      "respectSchemaVersion": true,
+      "typescriptVersion": "5.9.3"
+    }
+  },
+  "config": {
+    "variables": {
+      "accessToken": {
+        "type": "string",
+        "description": "Secret bearer token. Explicit values override CONVEX_ACCESS_TOKEN. Use an independently managed bootstrap credential.",
+        "secret": true
+      },
+      "credentialContext": {
+        "$ref": "#/types/convex:index:CredentialContext",
+        "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
+      },
+      "endpoint": {
+        "type": "string",
+        "description": "Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1."
+      },
+      "insecureDevelopment": {
+        "type": "boolean",
+        "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
+      },
+      "maxRetries": {
+        "type": "integer",
+        "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
+      },
+      "requestTimeoutSeconds": {
+        "type": "number",
+        "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "retryMaxDelayMilliseconds": {
+        "type": "number",
+        "description": "Maximum retry delay in milliseconds (1–60000). Defaults to 5000 and must be at least the base."
+      },
+      "retryMinDelayMilliseconds": {
+        "type": "number",
+        "description": "Exponential retry base in milliseconds (1–60000). Defaults to 100; equal jitter is applied."
+      },
+      "teamId": {
+        "type": "string",
+        "description": "Optional convenience team ID, defaulting to CONVEX_TEAM_ID. Resource-specific team inputs take precedence."
+      }
+    }
+  },
+  "types": {
+    "convex:index:AccessTokenInfo": {
+      "properties": {
+        "creationTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Team-token creator member ID when present. Never inferred for personal tokens."
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "lastUsedTime": {
+          "type": "number"
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Visible token metadata ID, not secret material. Results are user/member-scoped and do not establish global absence or deletion ownership."
+        },
+        "name": {
+          "type": "string"
+        },
+        "ssoTeamId": {
+          "type": "string",
+          "description": "Personal-token SSO team association when present. Never inferred for team tokens."
+        }
+      },
+      "type": "object",
+      "required": [
+        "metadataId",
+        "name",
+        "creationTime"
+      ]
+    },
+    "convex:index:AttachedRoleInfo": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "roleId",
+        "name"
+      ]
+    },
+    "convex:index:AuditActorInfo": {
+      "properties": {
+        "clientId": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/types/convex:index:AuditActorKind"
+        },
+        "memberId": {
+          "type": "string"
+        },
+        "tokenId": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind"
+      ]
+    },
+    "convex:index:AuditActorKind": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "System",
+          "value": "system"
+        },
+        {
+          "name": "Member",
+          "value": "member"
+        },
+        {
+          "name": "Token",
+          "value": "token"
+        },
+        {
+          "name": "Integration",
+          "value": "integration"
+        }
+      ]
+    },
+    "convex:index:AuditEventInfo": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "actor": {
+          "$ref": "#/types/convex:index:AuditActorInfo"
+        },
+        "clientIp": {
+          "type": "string",
+          "secret": true
+        },
+        "clientUserAgent": {
+          "type": "string",
+          "secret": true
+        },
+        "createTime": {
+          "type": "number"
+        },
+        "metadataJson": {
+          "type": "string",
+          "description": "Secret compact JSON text preserving arbitrary metadata and exact number lexemes without float64 ID loss. JSON null remains the text 'null'. Use Output calls or explicitly wrap Promise results with pulumi.secret; do not log unwrapped metadata.",
+          "secret": true
+        },
+        "teamId": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "teamId",
+        "actor",
+        "action",
+        "createTime",
+        "metadataJson"
+      ]
+    },
+    "convex:index:BooleanSetting": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Default",
+          "value": "default"
+        },
+        {
+          "name": "Enabled",
+          "value": "enabled"
+        },
+        {
+          "name": "Disabled",
+          "value": "disabled"
+        }
+      ]
+    },
+    "convex:index:CloudDeploymentInfo": {
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "dashboardEditConfirmation": {
+          "type": "boolean"
+        },
+        "deploymentId": {
+          "type": "string"
+        },
+        "deploymentUrl": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "lastDeployTime": {
+          "type": "number"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "sendLogsToClient": {
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "required": [
+        "deploymentId",
+        "region",
+        "isDefault",
+        "reference",
+        "deploymentUrl",
+        "class"
+      ]
+    },
+    "convex:index:CredentialContext": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Unknown",
+          "value": "unknown"
+        },
+        {
+          "name": "PersonalAccessToken",
+          "value": "personalAccessToken"
+        },
+        {
+          "name": "TeamAccessToken",
+          "value": "teamAccessToken"
+        },
+        {
+          "name": "ProjectAccessToken",
+          "value": "projectAccessToken"
+        },
+        {
+          "name": "OAuth",
+          "value": "oauth"
+        }
+      ]
+    },
+    "convex:index:CredentialExpiration": {
+      "properties": {
+        "at": {
+          "type": "number",
+          "description": "Required only with mode at. The API enforces its requirement of at least 30 minutes in the future. Refresh/import of an expired credential does not silently renew it."
+        },
+        "mode": {
+          "$ref": "#/types/convex:index:ExpirationMode",
+          "description": "at requires an exact integer millisecond timestamp; never requests no expiration. Changing expiration replaces the credential."
+        }
+      },
+      "type": "object",
+      "required": [
+        "mode"
+      ]
+    },
+    "convex:index:CustomDomainInfo": {
+      "properties": {
+        "creationTime": {
+          "type": "number"
+        },
+        "deploymentName": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "requestDestination": {
+          "$ref": "#/types/convex:index:RequestDestination"
+        },
+        "verificationTime": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "required": [
+        "deploymentName",
+        "domain",
+        "requestDestination",
+        "creationTime",
+        "verified"
+      ]
+    },
+    "convex:index:CustomRoleInfo": {
+      "properties": {
+        "createTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:RoleStatement"
+          }
+        },
+        "teamId": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "roleId",
+        "teamId",
+        "name",
+        "statements",
+        "createTime"
+      ]
+    },
+    "convex:index:DefaultVariableInfo": {
+      "properties": {
+        "deploymentTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "description": "Exact coalesced deployment-type associations from the API; listing does not claim tuple ownership or expand associations."
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "Secret default value for future deployments, not the running deployment environment. Use the Output function to retain Pulumi secrecy; plain Promise invokes unwrap secrets in the Pulumi runtime, so explicitly wrap their result with pulumi.secret before use/export.",
+          "secret": true
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "value",
+        "deploymentTypes"
+      ]
+    },
+    "convex:index:DeletedDeploymentInfo": {
+      "properties": {
+        "creatorId": {
+          "type": "string"
+        },
+        "deletedAt": {
+          "type": "number"
+        },
+        "deploymentId": {
+          "type": "string"
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "recoverableUntil": {
+          "type": "number"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "unrecoverableReason": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "deploymentId",
+        "name",
+        "deploymentType",
+        "reference",
+        "isDefault",
+        "deletedAt",
+        "recoverableUntil"
+      ]
+    },
+    "convex:index:DeletedProjectInfo": {
+      "properties": {
+        "deletedAt": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "recoverableUntil": {
+          "type": "number"
+        },
+        "slug": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "projectId",
+        "name",
+        "slug",
+        "deletedAt",
+        "recoverableUntil"
+      ]
+    },
+    "convex:index:DeployKeyInfo": {
+      "properties": {
+        "allowedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "creationTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "lastUsedTime": {
+          "type": "number"
+        },
+        "managedBy": {
+          "$ref": "#/types/convex:index:KeyManagerInfo",
+          "description": "Declared integration variant (vercel, agent, or oauthApp); absent for unmanaged/unspecified metadata."
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Stable metadata ID, not a usable key or a documented revocation selector. Listing never mints or recovers a secret."
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "metadataId",
+        "name",
+        "creationTime",
+        "allowedActions"
+      ]
+    },
+    "convex:index:DeploymentClassInfo": {
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type",
+        "available"
+      ]
+    },
+    "convex:index:DeploymentExpiration": {
+      "properties": {
+        "at": {
+          "type": "number",
+          "description": "Required only with mode at. Convex requires at least 30 minutes in the future and applies team retention entitlements; the API validates those time-relative limits."
+        },
+        "mode": {
+          "$ref": "#/types/convex:index:ExpirationMode",
+          "description": "at requires an exact integer millisecond timestamp; never explicitly clears expiration. Omit the entire expiration input to leave it unmanaged."
+        }
+      },
+      "type": "object",
+      "required": [
+        "mode"
+      ]
+    },
+    "convex:index:DeploymentInfo": {
+      "properties": {
+        "cloud": {
+          "$ref": "#/types/convex:index:CloudDeploymentInfo",
+          "description": "Present only for kind cloud. URLs/settings are authoritative API values, not guessed defaults."
+        },
+        "createTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType"
+        },
+        "kind": {
+          "$ref": "#/types/convex:index:DeploymentKind",
+          "description": "Discriminator: cloud has only a cloud payload; local has only a local payload. Local records are discovery-only, not cloud resource imports."
+        },
+        "local": {
+          "$ref": "#/types/convex:index:LocalDeploymentInfo",
+          "description": "Present only for kind local. Local visibility can be restricted to the requesting member."
+        },
+        "name": {
+          "type": "string"
+        },
+        "previewIdentifier": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "projectId",
+        "createTime",
+        "deploymentType"
+      ]
+    },
+    "convex:index:DeploymentKind": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Cloud",
+          "value": "cloud"
+        },
+        {
+          "name": "Local",
+          "value": "local"
+        }
+      ]
+    },
+    "convex:index:DeploymentRegionInfo": {
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "displayName",
+        "available"
+      ]
+    },
+    "convex:index:DeploymentSortField": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "CreateTime",
+          "value": "createTime"
+        },
+        {
+          "name": "LastDeployTime",
+          "value": "lastDeployTime"
+        },
+        {
+          "name": "Reference",
+          "value": "reference"
+        }
+      ]
+    },
+    "convex:index:DeploymentType": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Development",
+          "value": "dev"
+        },
+        {
+          "name": "Production",
+          "value": "prod"
+        },
+        {
+          "name": "Preview",
+          "value": "preview"
+        },
+        {
+          "name": "Custom",
+          "value": "custom"
+        }
+      ]
+    },
+    "convex:index:ExpirationMode": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "At",
+          "value": "at"
+        },
+        {
+          "name": "Never",
+          "value": "never"
+        }
+      ]
+    },
+    "convex:index:InvitationInfo": {
+      "properties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:AttachedRoleInfo"
+          }
+        },
+        "email": {
+          "type": "string",
+          "secret": true
+        },
+        "expired": {
+          "type": "boolean"
+        },
+        "role": {
+          "$ref": "#/types/convex:index:TeamRole"
+        }
+      },
+      "type": "object",
+      "required": [
+        "email",
+        "expired",
+        "role"
+      ]
+    },
+    "convex:index:KeyManagerInfo": {
+      "properties": {
+        "kind": {
+          "$ref": "#/types/convex:index:KeyManagerKind"
+        },
+        "oauthApp": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind"
+      ]
+    },
+    "convex:index:KeyManagerKind": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Vercel",
+          "value": "vercel"
+        },
+        {
+          "name": "Agent",
+          "value": "agent"
+        },
+        {
+          "name": "OAuthApp",
+          "value": "oauthApp"
+        }
+      ]
+    },
+    "convex:index:LocalDeploymentInfo": {
+      "properties": {
+        "deviceName": {
+          "type": "string"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "port",
+        "deviceName",
+        "isActive"
+      ]
+    },
+    "convex:index:Pagination": {
+      "properties": {
+        "hasMore": {
+          "type": "boolean",
+          "description": "Whether another page exists. A single-page result does not claim cross-page snapshot consistency."
+        },
+        "nextCursor": {
+          "type": "string",
+          "description": "Opaque continuation cursor when supplied by the API. Reuse with the same scope and filters."
+        }
+      },
+      "type": "object",
+      "required": [
+        "hasMore"
+      ]
+    },
+    "convex:index:ProjectInfo": {
+      "properties": {
+        "createTime": {
+          "type": "number"
+        },
+        "devDeploymentName": {
+          "type": "string"
+        },
+        "devDeploymentReference": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prodDeploymentName": {
+          "type": "string"
+        },
+        "prodDeploymentReference": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teamId": {
+          "type": "string"
+        },
+        "teamSlug": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "projectId",
+        "name",
+        "slug",
+        "teamId",
+        "teamSlug",
+        "createTime",
+        "tags"
+      ]
+    },
+    "convex:index:ProjectTagInfo": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "convex:index:RequestDestination": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "ConvexCloud",
+          "value": "convexCloud"
+        },
+        {
+          "name": "ConvexSite",
+          "value": "convexSite"
+        }
+      ]
+    },
+    "convex:index:RoleEffect": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Allow",
+          "value": "allow"
+        },
+        {
+          "name": "Deny",
+          "value": "deny"
+        }
+      ]
+    },
+    "convex:index:RoleStatement": {
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Exact pinned action names. Required unless allActions is true. Empty arrays grant no actions; '*' is not an array action. Order/duplicates normalize as a set without expanding permissions."
+        },
+        "allActions": {
+          "type": "boolean",
+          "description": "Explicitly use the API's wildcard action string '*'. Mutually exclusive with actions, even an empty array. Defaults to false; never inferred from an omitted or unknown list."
+        },
+        "effect": {
+          "$ref": "#/types/convex:index:RoleEffect",
+          "description": "Explicit allow or deny. No implicit grant or effect rewriting is performed."
+        },
+        "resource": {
+          "type": "string",
+          "description": "Exact API resource selector, for example project:slug=my-app or project:*:deployment:type=prod. Preserved without trimming, wildcard expansion, or invented selector grammar."
+        }
+      },
+      "type": "object",
+      "required": [
+        "effect",
+        "resource"
+      ]
+    },
+    "convex:index:SortOrder": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Ascending",
+          "value": "asc"
+        },
+        {
+          "name": "Descending",
+          "value": "desc"
+        }
+      ]
+    },
+    "convex:index:Sources": {
+      "properties": {
+        "additionalPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "includes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "type": "object"
+    },
+    "convex:index:TeamMemberInfo": {
+      "properties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:AttachedRoleInfo"
+          }
+        },
+        "directoryManaged": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "string",
+          "secret": true
+        },
+        "memberId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/types/convex:index:TeamRole"
+        }
+      },
+      "type": "object",
+      "required": [
+        "memberId",
+        "email",
+        "role"
+      ]
+    },
+    "convex:index:TeamRole": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Admin",
+          "value": "admin"
+        },
+        {
+          "name": "Developer",
+          "value": "developer"
+        },
+        {
+          "name": "Custom",
+          "value": "custom"
+        }
+      ]
+    },
+    "convex:index:TokenDetailsType": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "TeamToken",
+          "value": "teamToken"
+        },
+        {
+          "name": "ProjectToken",
+          "value": "projectToken"
+        }
+      ]
+    },
+    "convex:index:TypecheckMode": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Enable",
+          "value": "enable"
+        },
+        {
+          "name": "Disable",
+          "value": "disable"
+        }
+      ]
+    },
+    "convex:operations:AttributionClaims": {
+      "properties": {
+        "componentPath": {
+          "type": "string",
+          "description": "Optional exact gateway attribution claim. Omit for a root-component caller; no inferred component path."
+        },
+        "functionName": {
+          "type": "string",
+          "description": "Optional exact caller function attribution claim."
+        },
+        "functionType": {
+          "type": "string",
+          "description": "Optional exact caller function-type attribution claim; not a permission grant."
+        }
+      },
+      "type": "object"
+    },
+    "convex:operations:CreatedTeam": {
+      "properties": {
+        "defaultRegion": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "suspended": {
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "suspended"
+      ]
+    },
+    "convex:operations:InvitationRole": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Admin",
+          "value": "admin"
+        },
+        {
+          "name": "Developer",
+          "value": "developer"
+        },
+        {
+          "name": "Custom",
+          "value": "custom"
+        }
+      ]
+    },
+    "convex:operations:MemberRole": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Admin",
+          "value": "admin"
+        },
+        {
+          "name": "Developer",
+          "value": "developer"
+        }
+      ]
+    },
+    "convex:operations:ReceiptOutcome": {
+      "type": "string",
+      "enum": [
+        {
+          "name": "Submitted",
+          "value": "submitted"
+        },
+        {
+          "name": "Succeeded",
+          "value": "succeeded"
+        },
+        {
+          "name": "Uncertain",
+          "value": "uncertain"
+        }
+      ]
+    }
+  },
+  "provider": {
+    "description": "Convex Management API provider configuration. Configuration performs no credential discovery requests.",
+    "properties": {
+      "accessToken": {
+        "type": "string",
+        "description": "Secret bearer token. Explicit values override CONVEX_ACCESS_TOKEN. Use an independently managed bootstrap credential.",
+        "secret": true
+      },
+      "credentialContext": {
+        "$ref": "#/types/convex:index:CredentialContext",
+        "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
+      },
+      "endpoint": {
+        "type": "string",
+        "description": "Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1."
+      },
+      "insecureDevelopment": {
+        "type": "boolean",
+        "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
+      },
+      "maxRetries": {
+        "type": "integer",
+        "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
+      },
+      "requestTimeoutSeconds": {
+        "type": "number",
+        "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "retryMaxDelayMilliseconds": {
+        "type": "number",
+        "description": "Maximum retry delay in milliseconds (1–60000). Defaults to 5000 and must be at least the base."
+      },
+      "retryMinDelayMilliseconds": {
+        "type": "number",
+        "description": "Exponential retry base in milliseconds (1–60000). Defaults to 100; equal jitter is applied."
+      },
+      "teamId": {
+        "type": "string",
+        "description": "Optional convenience team ID, defaulting to CONVEX_TEAM_ID. Resource-specific team inputs take precedence."
+      }
+    },
+    "inputProperties": {
+      "accessToken": {
+        "type": "string",
+        "description": "Secret bearer token. Explicit values override CONVEX_ACCESS_TOKEN. Use an independently managed bootstrap credential.",
+        "secret": true
+      },
+      "credentialContext": {
+        "$ref": "#/types/convex:index:CredentialContext",
+        "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
+      },
+      "endpoint": {
+        "type": "string",
+        "description": "Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1."
+      },
+      "insecureDevelopment": {
+        "type": "boolean",
+        "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
+      },
+      "maxRetries": {
+        "type": "integer",
+        "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
+      },
+      "requestTimeoutSeconds": {
+        "type": "number",
+        "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "retryMaxDelayMilliseconds": {
+        "type": "number",
+        "description": "Maximum retry delay in milliseconds (1–60000). Defaults to 5000 and must be at least the base."
+      },
+      "retryMinDelayMilliseconds": {
+        "type": "number",
+        "description": "Exponential retry base in milliseconds (1–60000). Defaults to 100; equal jitter is applied."
+      },
+      "teamId": {
+        "type": "string",
+        "description": "Optional convenience team ID, defaulting to CONVEX_TEAM_ID. Resource-specific team inputs take precedence."
+      }
+    }
+  },
+  "resources": {
+    "convex:index:CodeDeployment": {
+      "description": "Workspace code-release receipt for an existing hosted target; never creates/deletes the backend, clears code or rolls back data. Uses the application's installed lockfile-controlled convex 1.52.0 CLI with Node \u003e=22 in an isolated copy. Existing prod/dev/preview/custom paths and dry-run suppression are fixture-verified, not live-verified. Import/static lookup unsupported. dryRunOnPreview defaults false; no validation guarantee on no-change previews or data rollback/full code-drift guarantee.",
+      "properties": {
+        "allowDeletingLargeIndexes": {
+          "type": "boolean",
+          "description": "Explicit narrow acknowledgment for deleting large indexes on a real push; does not bypass index-creation/backfill checks or all confirmations."
+        },
+        "allowUnstagingSchema": {
+          "type": "boolean",
+          "description": "Explicit acknowledgment for discarding a staged validator. Default false; not blanket confirmation."
+        },
+        "appliedAt": {
+          "type": "number",
+          "description": "Local confirmed-success time in milliseconds, not complete remote-code drift detection."
+        },
+        "appliedCliVersion": {
+          "type": "string",
+          "description": "Installed application CLI version used for the last confirmed real push."
+        },
+        "attemptedFingerprint": {
+          "type": "string",
+          "description": "Release intent whose subprocess started but did not confirm success. Same-intent reconciliation never blindly replays; inspect remote state and change redeployTrigger or sources intentionally."
+        },
+        "auditMessage": {
+          "type": "string",
+          "description": "Optional non-secret single-line deployment audit message, up to 1024 bytes; tracked as release intent."
+        },
+        "codegen": {
+          "type": "boolean",
+          "description": "Generate bindings only inside the isolated execution copy; default true."
+        },
+        "deployKey": {
+          "type": "string",
+          "description": "Required secret deployment-specific dev/prod/existing-preview/custom key whose encoded name matches deploymentName. No project/provisioning key, ambient key, old-state key or management-token fallback.",
+          "secret": true
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact existing hosted deployment name. Target changes replace the code receipt without deleting either backend."
+        },
+        "deploymentUrl": {
+          "type": "string"
+        },
+        "dryRunOnPreview": {
+          "type": "boolean",
+          "description": "Opt-in installed-CLI validation only in genuine preview create/update callbacks with known prerequisites. Default false. No guarantee of execution on no-change previews or full deployment rehearsal.",
+          "default": false
+        },
+        "lastAppliedFingerprint": {
+          "type": "string",
+          "description": "Last confirmed successful real-push fingerprint. Preview, skipped validation and later remote timestamps never manufacture it."
+        },
+        "observedDeploymentType": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "Historical succeeded or uncertain execution evidence. Prior successful metadata is retained when a later subprocess fails."
+        },
+        "previewValidation": {
+          "type": "string",
+          "description": "Ephemeral preview result: disabled, skipped or validated. Not a successful real release and not persisted as apply completion evidence."
+        },
+        "redeployTrigger": {
+          "type": "string",
+          "description": "Optional stable non-secret redeploy label. Changing it deliberately requests another push; do not generate a new value every evaluation."
+        },
+        "releaseFingerprint": {
+          "type": "string",
+          "description": "Provider-computed effective release intent, excluding credentials and preview-only policy. Do not set manually."
+        },
+        "sourceFingerprint": {
+          "type": "string",
+          "description": "Provider-computed non-secret source/config/lock/CLI fingerprint. Check recomputes it; do not set manually. Apply verifies the reviewed snapshot before executing."
+        },
+        "sources": {
+          "$ref": "#/types/convex:index:Sources",
+          "description": "Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "description": "Bounded runtime/process timeout (1–1800 seconds), default 600. A timeout can occur after remote work; never blindly retried.",
+          "default": 600
+        },
+        "typecheck": {
+          "$ref": "#/types/convex:index:TypecheckMode",
+          "description": "Verified typecheck policy: enable (default) or disable. No silent try/fallback.",
+          "default": "enable"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "Installed application directory on the provider host. Files must exist during planning/apply; no remote build/archive or implicit installation."
+        },
+        "workspaceRoot": {
+          "type": "string",
+          "description": "Declared workspace root containing the app and pnpm-lock.yaml; defaults to the nearest ancestor lockfile. Imported workspace sources must be declared."
+        }
+      },
+      "required": [
+        "deploymentName",
+        "deployKey",
+        "workingDirectory",
+        "typecheck",
+        "dryRunOnPreview",
+        "timeoutSeconds"
+      ],
+      "inputProperties": {
+        "allowDeletingLargeIndexes": {
+          "type": "boolean",
+          "description": "Explicit narrow acknowledgment for deleting large indexes on a real push; does not bypass index-creation/backfill checks or all confirmations."
+        },
+        "allowUnstagingSchema": {
+          "type": "boolean",
+          "description": "Explicit acknowledgment for discarding a staged validator. Default false; not blanket confirmation."
+        },
+        "auditMessage": {
+          "type": "string",
+          "description": "Optional non-secret single-line deployment audit message, up to 1024 bytes; tracked as release intent."
+        },
+        "codegen": {
+          "type": "boolean",
+          "description": "Generate bindings only inside the isolated execution copy; default true."
+        },
+        "deployKey": {
+          "type": "string",
+          "description": "Required secret deployment-specific dev/prod/existing-preview/custom key whose encoded name matches deploymentName. No project/provisioning key, ambient key, old-state key or management-token fallback.",
+          "secret": true
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact existing hosted deployment name. Target changes replace the code receipt without deleting either backend."
+        },
+        "dryRunOnPreview": {
+          "type": "boolean",
+          "description": "Opt-in installed-CLI validation only in genuine preview create/update callbacks with known prerequisites. Default false. No guarantee of execution on no-change previews or full deployment rehearsal.",
+          "default": false
+        },
+        "redeployTrigger": {
+          "type": "string",
+          "description": "Optional stable non-secret redeploy label. Changing it deliberately requests another push; do not generate a new value every evaluation."
+        },
+        "releaseFingerprint": {
+          "type": "string",
+          "description": "Provider-computed effective release intent, excluding credentials and preview-only policy. Do not set manually."
+        },
+        "sourceFingerprint": {
+          "type": "string",
+          "description": "Provider-computed non-secret source/config/lock/CLI fingerprint. Check recomputes it; do not set manually. Apply verifies the reviewed snapshot before executing."
+        },
+        "sources": {
+          "$ref": "#/types/convex:index:Sources",
+          "description": "Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "description": "Bounded runtime/process timeout (1–1800 seconds), default 600. A timeout can occur after remote work; never blindly retried.",
+          "default": 600
+        },
+        "typecheck": {
+          "$ref": "#/types/convex:index:TypecheckMode",
+          "description": "Verified typecheck policy: enable (default) or disable. No silent try/fallback.",
+          "default": "enable"
+        },
+        "workingDirectory": {
+          "type": "string",
+          "description": "Installed application directory on the provider host. Files must exist during planning/apply; no remote build/archive or implicit installation."
+        },
+        "workspaceRoot": {
+          "type": "string",
+          "description": "Declared workspace root containing the app and pnpm-lock.yaml; defaults to the nearest ancestor lockfile. Imported workspace sources must be declared."
+        }
+      },
+      "requiredInputs": [
+        "deploymentName",
+        "deployKey",
+        "workingDirectory"
+      ]
+    },
+    "convex:index:CustomDomain": {
+      "description": "One custom domain attachment, not DNS ownership. Verification is asynchronous; reads never trigger revalidation. Import with v1/domain/\u003cdeployment\u003e/\u003cconvexCloud-or-convexSite\u003e/\u003cdomain\u003e. Identity changes replace; moving the same hostname requires delete-before-create.",
+      "properties": {
+        "creationTime": {
+          "type": "number",
+          "description": "Authoritative attachment creation time in milliseconds, when known."
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Existing deployment name. No backend or DNS records are provisioned implicitly."
+        },
+        "domain": {
+          "type": "string",
+          "description": "DNS hostname, normalized to lowercase without a trailing dot. Use ASCII/punycode form, not a URL, port, wildcard, or credential."
+        },
+        "requestDestination": {
+          "$ref": "#/types/convex:index:RequestDestination",
+          "description": "convexCloud routes API traffic; convexSite routes HTTP actions."
+        },
+        "verificationTime": {
+          "type": "number",
+          "description": "Authoritative verification time, absent while verification is pending."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the API returned a verification timestamp. This does not provision DNS or guarantee endpoint readiness."
+        }
+      },
+      "required": [
+        "deploymentName",
+        "requestDestination",
+        "domain"
+      ],
+      "inputProperties": {
+        "deploymentName": {
+          "type": "string",
+          "description": "Existing deployment name. No backend or DNS records are provisioned implicitly."
+        },
+        "domain": {
+          "type": "string",
+          "description": "DNS hostname, normalized to lowercase without a trailing dot. Use ASCII/punycode form, not a URL, port, wildcard, or credential."
+        },
+        "requestDestination": {
+          "$ref": "#/types/convex:index:RequestDestination",
+          "description": "convexCloud routes API traffic; convexSite routes HTTP actions."
+        }
+      },
+      "requiredInputs": [
+        "deploymentName",
+        "requestDestination",
+        "domain"
+      ]
+    },
+    "convex:index:CustomRole": {
+      "description": "A team custom role, not a membership assignment. Name, description, and statements update the same scoped metadata identity. Import v1/custom-role/\u003cteam-id\u003e/\u003crole-id\u003e. In-use deletion fails without detaching members or escalating privileges. API authorization/entitlements remain authoritative.",
+      "properties": {
+        "createTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional managed description. Omission preserves the current description; an explicit empty string clears its text. Import reconstructs available metadata."
+        },
+        "metadataComplete": {
+          "type": "boolean",
+          "description": "Whether authoritative metadata was fully decoded. Known identities survive partial/uncertain outcomes; repair reads never automatically replay an accepted mutation."
+        },
+        "name": {
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Canonical decimal role metadata ID. The Pulumi ID also includes the owning team."
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:RoleStatement"
+          },
+          "description": "Ordered allow/deny permission rules. Exact resources and effects are preserved. Explicit [] removes all statements; empty actions arrays are never broadened to wildcards."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Owning team ID or provider teamId convenience default. Team changes replace; no role transfer or member reassignment is attempted."
+        }
+      },
+      "required": [
+        "name",
+        "statements",
+        "roleId",
+        "metadataComplete"
+      ],
+      "inputProperties": {
+        "description": {
+          "type": "string",
+          "description": "Optional managed description. Omission preserves the current description; an explicit empty string clears its text. Import reconstructs available metadata."
+        },
+        "name": {
+          "type": "string"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/convex:index:RoleStatement"
+          },
+          "description": "Ordered allow/deny permission rules. Exact resources and effects are preserved. Explicit [] removes all statements; empty actions arrays are never broadened to wildcards."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Owning team ID or provider teamId convenience default. Team changes replace; no role transfer or member reassignment is attempted."
+        }
+      },
+      "requiredInputs": [
+        "name",
+        "statements"
+      ]
+    },
+    "convex:index:DefaultEnvironmentVariable": {
+      "description": "One project/deployment-type/name default environment variable. Value changes upsert only this tuple. Defaults affect future deployments, not running deployment variables. Import with v1/default-variable/\u003cproject-id\u003e/\u003ctype\u003e/\u003cescaped-name\u003e. Identity changes replace; values are always secret.",
+      "properties": {
+        "applyToExistingDeployments": {
+          "type": "boolean",
+          "description": "Explicit opt-in, default false. Mutations asynchronously upsert/delete this variable on existing cloud deployments of this type and may overwrite their values. Enabling the flag submits one rollout even if the default value is unchanged. Success proves submission only, not convergence.",
+          "default": false
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType",
+          "description": "Exactly one deployment type: dev, prod, preview, or custom. Other types remain independently owned."
+        },
+        "metadataComplete": {
+          "type": "boolean",
+          "description": "Whether a complete, unambiguous filtered management read confirmed the tuple. This does not prove running deployments have adopted the default."
+        },
+        "name": {
+          "type": "string",
+          "description": "Exact nonempty variable name. Names are metadata; never put a secret value in this field or in an import ID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Owning project ID as a canonical nonnegative decimal int64 string."
+        },
+        "value": {
+          "type": "string",
+          "description": "Secret default value. An empty string is a valid value, not deletion. Removing the resource deletes only its project/type/name tuple.",
+          "secret": true
+        }
+      },
+      "required": [
+        "projectId",
+        "deploymentType",
+        "name",
+        "value",
+        "applyToExistingDeployments",
+        "metadataComplete"
+      ],
+      "inputProperties": {
+        "applyToExistingDeployments": {
+          "type": "boolean",
+          "description": "Explicit opt-in, default false. Mutations asynchronously upsert/delete this variable on existing cloud deployments of this type and may overwrite their values. Enabling the flag submits one rollout even if the default value is unchanged. Success proves submission only, not convergence.",
+          "default": false
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType",
+          "description": "Exactly one deployment type: dev, prod, preview, or custom. Other types remain independently owned."
+        },
+        "name": {
+          "type": "string",
+          "description": "Exact nonempty variable name. Names are metadata; never put a secret value in this field or in an import ID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Owning project ID as a canonical nonnegative decimal int64 string."
+        },
+        "value": {
+          "type": "string",
+          "description": "Secret default value. An empty string is a valid value, not deletion. Removing the resource deletes only its project/type/name tuple.",
+          "secret": true
+        }
+      },
+      "requiredInputs": [
+        "projectId",
+        "deploymentType",
+        "name",
+        "value"
+      ]
+    },
+    "convex:index:DeployKey": {
+      "description": "An independently owned deployment key. Requires an explicit supported non-OAuth credentialContext. Import v1/deploy-key/\u003cdeployment\u003e/\u003cmetadata-id\u003e for metadata only; the original secret is unavailable. Use an independent bootstrap credential. Immutable changes replace; fixed same-name replacement is delete-before-create.",
+      "properties": {
+        "allowedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional nonempty set of pinned deployment actions such as deployment:deploy. Omission inherits the caller's allowed actions at creation; it never implies broader authorization. Permission changes replace the credential."
+        },
+        "creationTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "deployKey": {
+          "type": "string",
+          "description": "One-time secret returned at creation and preserved on refresh. Absent on metadata-only import; never fabricated or silently rotated.",
+          "secret": true
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Deployment scope, not a secret key or URL. A scope change replaces the key."
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "managed": {
+          "type": "boolean",
+          "description": "Whether Convex reports external management metadata. This is not evidence of independently owned OAuth material."
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Stable token metadata ID as a canonical decimal string, never a delete selector or credential value."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "observedAllowedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Authoritative action metadata, not a grant of extra permissions. Unrestricted keys report their current deployment actions here."
+        },
+        "observedName": {
+          "type": "string",
+          "description": "Authoritative public credential name, including a generated name when the name input is omitted."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        }
+      },
+      "required": [
+        "deploymentName",
+        "metadataId",
+        "observedName",
+        "managed",
+        "observedAllowedActions"
+      ],
+      "inputProperties": {
+        "allowedActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional nonempty set of pinned deployment actions such as deployment:deploy. Omission inherits the caller's allowed actions at creation; it never implies broader authorization. Permission changes replace the credential."
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Deployment scope, not a secret key or URL. A scope change replaces the key."
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        }
+      },
+      "requiredInputs": [
+        "deploymentName"
+      ]
+    },
+    "convex:index:Deployment": {
+      "description": "A separately owned Convex cloud deployment. Local deployment records are discovery-only. Import by server-generated cloud deployment name. Deletion removes the backend and its data; code-release receipts do not own this lifecycle.",
+      "properties": {
+        "allowProjectTransfer": {
+          "type": "boolean"
+        },
+        "class": {
+          "type": "string"
+        },
+        "createTime": {
+          "type": "number",
+          "description": "Authoritative creation timestamp in milliseconds."
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Creating member's metadata ID when available."
+        },
+        "dashboardEditConfirmation": {
+          "$ref": "#/types/convex:index:BooleanSetting"
+        },
+        "dashboardEditConfirmationOverride": {
+          "type": "boolean",
+          "description": "Explicit remote confirmation override; absent when the deployment-type default is used."
+        },
+        "deploymentId": {
+          "type": "string",
+          "description": "Numeric API metadata ID as a decimal string; not the Pulumi import ID."
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType"
+        },
+        "deploymentUrl": {
+          "type": "string",
+          "description": "Exact API-returned backend URL, including its regional hostname. Never constructed from the deployment name."
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:DeploymentExpiration"
+        },
+        "expiresAt": {
+          "type": "number",
+          "description": "Authoritative expiration timestamp when set."
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Always cloud for a managed Deployment. Local records cannot be adopted."
+        },
+        "lastDeployTime": {
+          "type": "number",
+          "description": "Optional advisory last-deploy timestamp; not proof of matching source code."
+        },
+        "metadataComplete": {
+          "type": "boolean",
+          "description": "Whether the available management metadata was fully validated. This is not deployed-code, health, or readiness evidence."
+        },
+        "name": {
+          "type": "string",
+          "description": "Authoritative server-generated deployment name; also the Pulumi resource ID."
+        },
+        "previewIdentifier": {
+          "type": "string",
+          "description": "Preview identifier returned by the API when present."
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "sendLogsToClient": {
+          "$ref": "#/types/convex:index:BooleanSetting"
+        },
+        "sendLogsToClientOverride": {
+          "type": "boolean",
+          "description": "Explicit remote logging override; absent when the deployment-type default is used."
+        }
+      },
+      "required": [
+        "projectId",
+        "deploymentType",
+        "name",
+        "kind",
+        "metadataComplete"
+      ],
+      "inputProperties": {
+        "allowProjectTransfer": {
+          "type": "boolean",
+          "description": "Explicit consent for an in-place projectId transfer within the same team. Defaults to false; never authorizes a cross-team move or backend replacement."
+        },
+        "class": {
+          "type": "string",
+          "description": "Optional deployment class. Omission uses the team's default at creation and leaves existing class unmanaged."
+        },
+        "dashboardEditConfirmation": {
+          "$ref": "#/types/convex:index:BooleanSetting",
+          "description": "Optional managed override: enabled, disabled, or default (explicit API null reset). Omission preserves the remote setting."
+        },
+        "deploymentType": {
+          "$ref": "#/types/convex:index:DeploymentType",
+          "description": "Cloud deployment type: dev, prod, preview, or custom."
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:DeploymentExpiration",
+          "description": "Optional managed expiration: at with a timestamp, or never to explicitly clear it. Omission preserves expiration, including the API preview default."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Optional default status for dev/prod only. Without a reference, the API defaults dev/prod creation to a default deployment."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Owning project ID as a canonical decimal string. No implicit project is created."
+        },
+        "reference": {
+          "type": "string",
+          "description": "Optional project-unique deployment reference. Omission preserves API-generated reference behavior."
+        },
+        "region": {
+          "type": "string",
+          "description": "Optional hosting region (for example aws-eu-west-1). Omission uses the team's API default. Region changes require replacement."
+        },
+        "sendLogsToClient": {
+          "$ref": "#/types/convex:index:BooleanSetting",
+          "description": "Optional managed override: enabled, disabled, or default (explicit API null reset). Omission preserves the remote setting."
+        }
+      },
+      "requiredInputs": [
+        "projectId",
+        "deploymentType"
+      ]
+    },
+    "convex:index:PersonalAccessToken": {
+      "description": "An independently owned personal access token for the authenticated user. Requires an explicit personalAccessToken credentialContext and independent bootstrap PAT. Import its decimal metadata ID for metadata only; the original secret is unavailable. Invisible user-scoped metadata is not global absence. Immutable changes replace; same fixed-name replacement is destructive.",
+      "properties": {
+        "accessToken": {
+          "type": "string",
+          "description": "One-time secret retained across refresh for this exact metadata identity. Absent after metadata-only import; never fabricated or renewed automatically.",
+          "secret": true
+        },
+        "creationTime": {
+          "type": "number"
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "lastUsedTime": {
+          "type": "number",
+          "description": "Read-only usage metadata; changes do not rotate the token."
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Stable canonical decimal token metadata ID, not the token's secret or its delete selector."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "observedName": {
+          "type": "string",
+          "description": "Authoritative public token name. Generated names remain output metadata when the name input is omitted."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        },
+        "ssoTeamId": {
+          "type": "string",
+          "description": "Read-only SSO team association from token metadata, when present."
+        }
+      },
+      "required": [
+        "metadataId",
+        "observedName"
+      ],
+      "inputProperties": {
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        }
+      }
+    },
+    "convex:index:PreviewDeployKey": {
+      "description": "An independently owned project preview-provisioning key, not a deployment-specific code key. Requires explicit supported non-OAuth credentialContext. Import v1/preview-key/\u003cproject-id\u003e/\u003cmetadata-id\u003e for metadata only; no usable secret can be recovered. Immutable changes replace; fixed same-name replacement is delete-before-create.",
+      "properties": {
+        "creationTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string"
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "managed": {
+          "type": "boolean",
+          "description": "Whether Convex reports external management metadata. This is not evidence of independently owned OAuth material."
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Stable token metadata ID as a canonical decimal string, never a delete selector or credential value."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "observedName": {
+          "type": "string",
+          "description": "Authoritative public credential name, including a generated name when the name input is omitted."
+        },
+        "previewDeployKey": {
+          "type": "string",
+          "description": "One-time secret preserved on refresh, absent on metadata-only import. Never use this project provisioning key as a CodeDeployment deployment-specific key.",
+          "secret": true
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Canonical decimal project scope. This key can provision previews; no preview deployment is created by this resource."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        }
+      },
+      "required": [
+        "projectId",
+        "metadataId",
+        "observedName",
+        "managed"
+      ],
+      "inputProperties": {
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Canonical decimal project scope. This key can provision previews; no preview deployment is created by this resource."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        }
+      },
+      "requiredInputs": [
+        "projectId"
+      ]
+    },
+    "convex:index:Project": {
+      "description": "A Convex project created without implicit deployments. Deleting it cascades to all remote deployments, including ones not owned by this stack. Consider Pulumi protection. Import with its decimal project ID.",
+      "properties": {
+        "createTime": {
+          "type": "number",
+          "description": "Authoritative creation time in milliseconds, when known."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project display name. Name changes update the same project."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "The server-assigned project ID as a decimal string, also used as the Pulumi resource ID."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Optional managed dashboard slug. Applied after creation. Omission leaves the generated or existing slug unmanaged."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional managed tag set. An explicitly empty array clears tags; omission preserves existing tags."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Owning team ID, or the provider's convenience default. Changing the owning team replaces the project; no cross-team transfer is attempted."
+        },
+        "teamSlug": {
+          "type": "string",
+          "description": "Authoritative owning team slug."
+        }
+      },
+      "required": [
+        "name",
+        "projectId"
+      ],
+      "inputProperties": {
+        "name": {
+          "type": "string",
+          "description": "Project display name. Name changes update the same project."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Optional managed dashboard slug. Applied after creation. Omission leaves the generated or existing slug unmanaged."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional managed tag set. An explicitly empty array clears tags; omission preserves existing tags."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Owning team ID, or the provider's convenience default. Changing the owning team replaces the project; no cross-team transfer is attempted."
+        }
+      },
+      "requiredInputs": [
+        "name"
+      ]
+    },
+    "convex:index:TeamAccessToken": {
+      "description": "An independently created team access token, decoded from the declared HTTP 201 response and correlated to member-visible metadata. Creation requires PAT or verified OAuth team context, not an ordinary team token. Import v1/team-token/\u003cteam-id\u003e/\u003cmetadata-id\u003e for metadata only. Invisible metadata is not global absence. Use an independent bootstrap credential; immutable changes replace.",
+      "properties": {
+        "accessToken": {
+          "type": "string",
+          "description": "One-time team-token secret retained on refresh. Absent after metadata-only import, never fabricated or silently rotated.",
+          "secret": true
+        },
+        "creationTime": {
+          "type": "number"
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Member ID reported in authoritative metadata, not proof that other members' credentials are globally absent."
+        },
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "lastUsedTime": {
+          "type": "number",
+          "description": "Read-only usage metadata; changes do not rotate the token."
+        },
+        "metadataId": {
+          "type": "string",
+          "description": "Stable canonical decimal token metadata ID, not the token's secret or its delete selector."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "observedName": {
+          "type": "string",
+          "description": "Authoritative public token name. Generated names remain output metadata when the name input is omitted."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team scope, or the provider's convenience teamId default. Changing scope replaces the token; no transfer is attempted."
+        }
+      },
+      "required": [
+        "metadataId",
+        "observedName"
+      ],
+      "inputProperties": {
+        "expiration": {
+          "$ref": "#/types/convex:index:CredentialExpiration",
+          "description": "Optional immutable expiration. Omission uses the API default. Explicit at/never changes require replacement."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional unique credential name. Omission generates a fresh public random name on actual creation. Same-name replacement in the same scope requires delete-before-create and may interrupt clients."
+        },
+        "rotationTrigger": {
+          "type": "string",
+          "description": "Explicit replace-causing rotation intent. An unchanged trigger never mints another credential."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team scope, or the provider's convenience teamId default. Changing scope replaces the token; no transfer is attempted."
+        }
+      }
+    },
+    "convex:operations:CustomDomainValidation": {
+      "description": "Explicitly request revalidation of this deployment's unverified custom domains. Submitted means API acceptance, not successful DNS verification. No DNS changes, polling, domain creation or ownership transfer. Use listCustomDomains independently to observe pending/verified metadata. Refresh and no-op apply never resubmit; receipt deletion never detaches domains. Import/static lookup unsupported.",
+      "properties": {
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact unescaped deployment name, not a URL or credential. Changing it intentionally submits a new action."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        }
+      },
+      "required": [
+        "executionKey",
+        "deploymentName",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact unescaped deployment name, not a URL or credential. Changing it intentionally submits a new action."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "deploymentName"
+      ]
+    },
+    "convex:operations:DeploymentRecovery": {
+      "description": "Explicitly recover an eligible deleted cloud deployment within the API's seven-day window. Submits one POST and verifies the same cloud name and owning team through supported deployment/project GETs. Custom domains are not restored; expiration is not restored; a competing default may leave the recovered deployment non-default. No settings patches, replacement deployment, domain recreation, or default reassignment are attempted. Deleting this historical receipt does not delete the backend. Import unsupported.",
+      "properties": {
+        "deploymentName": {
+          "type": "string",
+          "description": "Stable server-assigned name of the deleted deployment, not a URL, deploy key, or local target. API eligibility and recovery window remain authoritative."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "observedDeploymentId": {
+          "type": "string"
+        },
+        "observedDeploymentType": {
+          "type": "string"
+        },
+        "observedExpiresAt": {
+          "type": "number",
+          "description": "Authoritative post-recovery expiration when present. Absent for API null/unspecified; no old expiration is restored or inferred."
+        },
+        "observedIsDefault": {
+          "type": "boolean",
+          "description": "Authoritative post-recovery default status, including false. Not a promise to restore its former default assignment."
+        },
+        "observedProjectId": {
+          "type": "string",
+          "description": "Exact owning project ID verified to belong to the requested team after accepted recovery."
+        },
+        "observedUrl": {
+          "type": "string",
+          "description": "Historical API-returned cloud URL, preserving regional hostnames. No hostname is reconstructed."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "required": [
+        "executionKey",
+        "deploymentName",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "deploymentName": {
+          "type": "string",
+          "description": "Stable server-assigned name of the deleted deployment, not a URL, deploy key, or local target. API eligibility and recovery window remain authoritative."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "deploymentName"
+      ]
+    },
+    "convex:operations:LocalAiGatewayToken": {
+      "description": "Explicitly mint a short-lived AI gateway JWT for a verified local deployment. Requires supported deployment metadata before the single mint request; cloud targets fail without minting. Token is a secret historical output, not automatically renewed or revoked on receipt deletion. Expiry does not cause drift or a refresh mint. Inspect the target then intentionally change executionKey to mint again. Import/static lookup unsupported.",
+      "properties": {
+        "attribution": {
+          "$ref": "#/types/convex:operations:AttributionClaims",
+          "description": "Optional caller attribution. Omission sends the required API attribution object with all claims absent, without inventing a caller identity."
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact unescaped deployment name, not a URL or credential. Changing it intentionally submits a new action."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "token": {
+          "type": "string",
+          "description": "One-time short-lived secret returned by the mint endpoint; absent for unconfirmed/uncertain minting. Preserved historically even after expiry. Not a durable integration credential.",
+          "secret": true
+        }
+      },
+      "required": [
+        "executionKey",
+        "deploymentName",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "attribution": {
+          "$ref": "#/types/convex:operations:AttributionClaims",
+          "description": "Optional caller attribution. Omission sends the required API attribution object with all claims absent, without inventing a caller identity."
+        },
+        "deploymentName": {
+          "type": "string",
+          "description": "Exact unescaped deployment name, not a URL or credential. Changing it intentionally submits a new action."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "deploymentName"
+      ]
+    },
+    "convex:operations:ProjectRecovery": {
+      "description": "Explicitly recover a deleted project within the API's seven-day recovery window. Submits one recovery POST, then verifies the same project/team through a supported GET. Confirmation covers project existence, not every child deployment's recovery. Rejected/expired recovery never falls back to project creation. Refresh retains history; deleting the receipt does not delete the recovered project. Import unsupported.",
+      "properties": {
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "observedName": {
+          "type": "string",
+          "description": "Project name observed after accepted recovery and exact scope verification; absent when observation failed. Historical, not a drift-managed desired name."
+        },
+        "observedSlug": {
+          "type": "string",
+          "description": "Project slug observed after accepted recovery. Refresh preserves historical receipt evidence rather than recovering again."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Exact canonical decimal ID of the deleted project. No project is created if recovery is unavailable. Changing this ID deliberately requests another action."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "required": [
+        "executionKey",
+        "projectId",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Exact canonical decimal ID of the deleted project. No project is created if recovery is unavailable. Changing this ID deliberately requests another action."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "projectId"
+      ]
+    },
+    "convex:operations:TeamCreation": {
+      "description": "RESTRICTED/UNVERIFIED: schema and typed 201 contract fixture only; execution is unconditionally disabled pending official approved-integration authentication evidence. Acknowledgment is required but does not unlock execution. Empty OpenAPI security is not anonymous authorization. No team CRUD, fallback provisioning, or deletion/permission rollback. Import/static lookup unsupported.",
+      "properties": {
+        "acknowledgeRestrictedAccess": {
+          "type": "boolean",
+          "description": "Must be true to acknowledge integration-only restrictions. This is not approval or authentication and never enables the guarded request."
+        },
+        "defaultRegion": {
+          "type": "string",
+          "description": "Required region from the pinned API enum. No implicit provider/default-region substitution."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "name": {
+          "type": "string",
+          "description": "Proposed team name for the restricted integration API. No request is sent while authentication remains unverified."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "team": {
+          "$ref": "#/types/convex:operations:CreatedTeam"
+        }
+      },
+      "required": [
+        "executionKey",
+        "name",
+        "defaultRegion",
+        "acknowledgeRestrictedAccess",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "acknowledgeRestrictedAccess": {
+          "type": "boolean",
+          "description": "Must be true to acknowledge integration-only restrictions. This is not approval or authentication and never enables the guarded request."
+        },
+        "defaultRegion": {
+          "type": "string",
+          "description": "Required region from the pinned API enum. No implicit provider/default-region substitution."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "name": {
+          "type": "string",
+          "description": "Proposed team name for the restricted integration API. No request is sent while authentication remains unverified."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "name",
+        "defaultRegion",
+        "acknowledgeRestrictedAccess"
+      ]
+    },
+    "convex:operations:TeamInvitation": {
+      "description": "PAT-only invitation submission receipt. Requires admin/developer without customRoles, or custom with a nonempty exact list of role IDs. Submitted is API acceptance, not member acceptance. Refresh does not recreate an accepted invitation; deleting this receipt neither cancels it nor removes a member. Import/static lookup unsupported.",
+      "properties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Exact canonical decimal custom-role IDs, required only for role custom. Empty and duplicate lists are rejected; no automatic role creation, expansion or lookup."
+        },
+        "email": {
+          "type": "string",
+          "description": "Exact invitation email address (secret). A changed address deliberately requests another action; display-name forms and surrounding whitespace are rejected.",
+          "secret": true
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "role": {
+          "$ref": "#/types/convex:operations:InvitationRole",
+          "description": "Required role: admin/developer forbid customRoles; custom requires a nonempty customRoles list."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "required": [
+        "executionKey",
+        "email",
+        "role",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Exact canonical decimal custom-role IDs, required only for role custom. Empty and duplicate lists are rejected; no automatic role creation, expansion or lookup."
+        },
+        "email": {
+          "type": "string",
+          "description": "Exact invitation email address (secret). A changed address deliberately requests another action; display-name forms and surrounding whitespace are rejected.",
+          "secret": true
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "role": {
+          "$ref": "#/types/convex:operations:InvitationRole",
+          "description": "Required role: admin/developer forbid customRoles; custom requires a nonempty customRoles list."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "email",
+        "role"
+      ]
+    },
+    "convex:operations:TeamInvitationCancellation": {
+      "description": "PAT-only explicit cancellation of a pending invitation by exact email. API acceptance is submitted, not proof of a membership change. Already accepted invitations are not member removals; API rejection remains an error. Refresh does not replay and receipt deletion does not reinvite or restore permissions. Import/static lookup unsupported.",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Exact invitation email address (secret). A changed address deliberately requests another action; display-name forms and surrounding whitespace are rejected.",
+          "secret": true
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "required": [
+        "executionKey",
+        "email",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "email": {
+          "type": "string",
+          "description": "Exact invitation email address (secret). A changed address deliberately requests another action; display-name forms and surrounding whitespace are rejected.",
+          "secret": true
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "email"
+      ]
+    },
+    "convex:operations:TeamMemberRoleChange": {
+      "description": "PAT-only explicit member role change. Select exactly one built-in role (admin/developer) or a nonempty exact customRoles list. Submitted records API acceptance, not continuous permission ownership. Refresh never reapplies permissions; deleting this receipt never restores previous permissions or membership. Import/static lookup unsupported.",
+      "properties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Nonempty exact canonical decimal custom-role IDs; replaces the member's custom roles and sets its role to custom. Mutually exclusive with role; empty does not mean clear or grant all."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "finishedAt": {
+          "type": "number",
+          "description": "Local response/failure processing time. Does not promise remote completion or rollback."
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Exact canonical decimal member ID, not an email, invitation ID, or JavaScript number."
+        },
+        "operation": {
+          "type": "string",
+          "description": "Fixed operation kind, not a caller-selected URL or method."
+        },
+        "outcome": {
+          "$ref": "#/types/convex:operations:ReceiptOutcome",
+          "description": "Historical outcome: submitted means API acceptance, not asynchronous convergence; succeeded requires explicit operation-specific confirmation; uncertain requires remote inspection before new execution intent."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Provider-local random receipt identity, unrelated to input/secret hashes. There is no remote receipt service; import is unsupported."
+        },
+        "role": {
+          "$ref": "#/types/convex:operations:MemberRole",
+          "description": "Built-in admin/developer role, mutually exclusive with customRoles. The value custom is not accepted here."
+        },
+        "startedAt": {
+          "type": "number",
+          "description": "Local execution start in milliseconds, not a remote transaction timestamp."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "required": [
+        "executionKey",
+        "memberId",
+        "receiptId",
+        "operation",
+        "outcome"
+      ],
+      "inputProperties": {
+        "customRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Nonempty exact canonical decimal custom-role IDs; replaces the member's custom roles and sets its role to custom. Mutually exclusive with role; empty does not mean clear or grant all."
+        },
+        "executionKey": {
+          "type": "string",
+          "description": "Required explicit, non-secret execution intent label (1–256 UTF-8 bytes, no control characters). Changing it or any action argument replaces the receipt and intentionally executes again. This is not a server idempotency key or an exactly-once guarantee."
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Exact canonical decimal member ID, not an email, invitation ID, or JavaScript number."
+        },
+        "role": {
+          "$ref": "#/types/convex:operations:MemberRole",
+          "description": "Built-in admin/developer role, mutually exclusive with customRoles. The value custom is not accepted here."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Canonical decimal team ID, or the explicitly selected provider's teamId convenience default. A scope change requests a replacement operation, not a transfer."
+        }
+      },
+      "requiredInputs": [
+        "executionKey",
+        "memberId"
+      ]
+    }
+  },
+  "functions": {
+    "convex:index:getDeployment": {
+      "description": "Read a deployment by its stable server-assigned name, preserving the cloud/local variant. No mutation is performed.",
+      "inputs": {
+        "properties": {
+          "deploymentName": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deploymentName"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "cloud": {
+            "$ref": "#/types/convex:index:CloudDeploymentInfo",
+            "description": "Present only for kind cloud. URLs/settings are authoritative API values, not guessed defaults."
+          },
+          "createTime": {
+            "type": "number"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "kind": {
+            "$ref": "#/types/convex:index:DeploymentKind",
+            "description": "Discriminator: cloud has only a cloud payload; local has only a local payload. Local records are discovery-only, not cloud resource imports."
+          },
+          "local": {
+            "$ref": "#/types/convex:index:LocalDeploymentInfo",
+            "description": "Present only for kind local. Local visibility can be restricted to the requesting member."
+          },
+          "name": {
+            "type": "string"
+          },
+          "previewIdentifier": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "projectId",
+          "createTime",
+          "deploymentType"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:getProject": {
+      "description": "Read a project by canonical decimal ID using the selected provider; never creates a project or deployment.",
+      "inputs": {
+        "properties": {
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "createTime": {
+            "type": "number"
+          },
+          "devDeploymentName": {
+            "type": "string"
+          },
+          "devDeploymentReference": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prodDeploymentName": {
+            "type": "string"
+          },
+          "prodDeploymentReference": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "teamSlug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "name",
+          "slug",
+          "teamId",
+          "teamSlug",
+          "createTime",
+          "tags"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:getProjectBySlug": {
+      "description": "Read a project through the documented team-ID-or-slug/project-slug route. Both path selectors are explicit; no team default rewrites them.",
+      "inputs": {
+        "properties": {
+          "projectSlug": {
+            "type": "string"
+          },
+          "teamIdOrSlug": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamIdOrSlug",
+          "projectSlug"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "createTime": {
+            "type": "number"
+          },
+          "devDeploymentName": {
+            "type": "string"
+          },
+          "devDeploymentReference": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prodDeploymentName": {
+            "type": "string"
+          },
+          "prodDeploymentReference": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "teamSlug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "name",
+          "slug",
+          "teamId",
+          "teamSlug",
+          "createTime",
+          "tags"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:getProjectDeployment": {
+      "description": "Read a deployment in a project by explicit reference or one default selector. Conflicting/missing active selectors fail before a request.",
+      "inputs": {
+        "properties": {
+          "defaultDev": {
+            "type": "boolean",
+            "description": "Select the calling member's default development deployment when true. False is serialized but is not an active selector."
+          },
+          "defaultProd": {
+            "type": "boolean",
+            "description": "Select the default production deployment when true. False is serialized but is not an active selector."
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Select an exact reference within the project. Exactly one of reference, defaultProd true, or defaultDev true must be selected."
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "cloud": {
+            "$ref": "#/types/convex:index:CloudDeploymentInfo",
+            "description": "Present only for kind cloud. URLs/settings are authoritative API values, not guessed defaults."
+          },
+          "createTime": {
+            "type": "number"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "kind": {
+            "$ref": "#/types/convex:index:DeploymentKind",
+            "description": "Discriminator: cloud has only a cloud payload; local has only a local payload. Local records are discovery-only, not cloud resource imports."
+          },
+          "local": {
+            "$ref": "#/types/convex:index:LocalDeploymentInfo",
+            "description": "Present only for kind local. Local visibility can be restricted to the requesting member."
+          },
+          "name": {
+            "type": "string"
+          },
+          "previewIdentifier": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "projectId",
+          "createTime",
+          "deploymentType"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:getProjectDeploymentBySlug": {
+      "description": "Read a project's deployment via the explicit team-ID-or-slug/project-slug route and exactly one active deployment selector. No hidden project discovery call.",
+      "inputs": {
+        "properties": {
+          "defaultDev": {
+            "type": "boolean",
+            "description": "Select the calling member's default development deployment when true. False is serialized but is not an active selector."
+          },
+          "defaultProd": {
+            "type": "boolean",
+            "description": "Select the default production deployment when true. False is serialized but is not an active selector."
+          },
+          "projectSlug": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Select an exact reference within the project. Exactly one of reference, defaultProd true, or defaultDev true must be selected."
+          },
+          "teamIdOrSlug": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teamIdOrSlug",
+          "projectSlug"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "cloud": {
+            "$ref": "#/types/convex:index:CloudDeploymentInfo",
+            "description": "Present only for kind cloud. URLs/settings are authoritative API values, not guessed defaults."
+          },
+          "createTime": {
+            "type": "number"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "kind": {
+            "$ref": "#/types/convex:index:DeploymentKind",
+            "description": "Discriminator: cloud has only a cloud payload; local has only a local payload. Local records are discovery-only, not cloud resource imports."
+          },
+          "local": {
+            "$ref": "#/types/convex:index:LocalDeploymentInfo",
+            "description": "Present only for kind local. Local visibility can be restricted to the requesting member."
+          },
+          "name": {
+            "type": "string"
+          },
+          "previewIdentifier": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "projectId",
+          "createTime",
+          "deploymentType"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:getTokenDetails": {
+      "description": "Explicitly read the selected provider credential's declared teamToken/projectToken metadata variant. No token is accepted in arguments or minted. This is not a universal credential/PAT validation endpoint and does not establish OAuth-independent ownership.",
+      "inputs": {
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "createTime": {
+            "type": "number"
+          },
+          "metadataId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Present only for projectToken.",
+            "type": "string"
+          },
+          "teamId": {
+            "description": "Present only for teamToken.",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/types/convex:index:TokenDetailsType",
+            "description": "Declared teamToken/projectToken result discriminator; not proof of credential origin, OAuth independence, or universal PAT support."
+          }
+        },
+        "required": [
+          "type",
+          "metadataId",
+          "name",
+          "createTime"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listAuditLogEvents": {
+      "description": "Read one team audit page in an explicit time range with optional member/action filters. Pinned PAT/team-token access (not OAuth); API permissions/entitlements remain authoritative. Preserves system/member/token/integration actors. Metadata, client IP and user agent are secret outputs; prefer Output calls or explicitly wrap Promise results with pulumi.secret.",
+      "inputs": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Optional exact pinned audit action name; unknown names and wildcard filters are rejected before querying."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "from": {
+            "type": "number",
+            "description": "Required exact-integer milliseconds since epoch, within JavaScript's safe integer range; must not exceed to."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "memberId": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          },
+          "to": {
+            "type": "number",
+            "description": "Required exact-integer end timestamp. No implicit wall-clock default or fabricated window."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:AuditEventInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listCustomDomains": {
+      "description": "Read domain attachments and authoritative verification times. Pending domains remain pending; never triggers DNS verification or manages DNS records. No page controls are declared.",
+      "inputs": {
+        "properties": {
+          "deploymentName": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deploymentName"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/types/convex:index:CustomDomainInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "domains"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listCustomRoles": {
+      "description": "Read one custom-role cursor page. Pinned API permits PAT/team-token access, not OAuth. Preserves statement order, allow/deny, explicit wildcard/action-list, and exact resource selectors without assigning members.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:CustomRoleInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDefaultEnvironmentVariables": {
+      "description": "Read project defaults with optional exact-name/type filters and secret value outputs. No cursor/limit controls exist in the pinned API: unexpected hasMore fails safely. Does not read running deployment variables or propagate changes. Prefer the Output form for secret propagation; plain Promise callers must explicitly rewrap with pulumi.secret.",
+      "inputs": {
+        "properties": {
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DefaultVariableInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDeletedDeployments": {
+      "description": "Read one page of deleted deployments, recovery deadlines and unrecoverable reasons. Does not recover or recreate deployments.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeletedDeploymentInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDeletedProjects": {
+      "description": "Read one page of deleted projects and their API recovery deadlines; never performs recovery.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeletedProjectInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDeployKeys": {
+      "description": "Read deploy-key metadata for a deployment. No secrets are returned, minted, or reconstructed; no pagination controls are declared. API authorization remains authoritative.",
+      "inputs": {
+        "properties": {
+          "deploymentName": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deploymentName"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeployKeyInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDeploymentClasses": {
+      "description": "Read deployment classes and their availability for the selected team. No pagination controls are declared.",
+      "inputs": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeploymentClassInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listDeploymentRegions": {
+      "description": "Read deployment regions, display names and availability for the selected team. No pagination controls are declared.",
+      "inputs": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeploymentRegionInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listLocalDeployments": {
+      "description": "Read visible local deployments for a team, preserving port/device/activity metadata. No invented cursor controls or remote mutations.",
+      "inputs": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeploymentInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listPendingTeamInvites": {
+      "description": "Read pending invitations, including expiration and attached custom roles. PAT-only API. Never sends/cancels invitations or assigns roles. No page controls exist. Emails are secret outputs; use Output calls or explicitly wrap Promise results with pulumi.secret.",
+      "inputs": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:InvitationInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listPersonalAccessTokens": {
+      "description": "Read one metadata page of the authenticated user's personal tokens. PAT-only API; visibility is user-scoped, not a global absence assertion. No secret extraction, minting, fallback identity, or hidden token-details probe.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:AccessTokenInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listPreviewDeployKeys": {
+      "description": "Read project preview-key metadata, optionally including integration-managed keys. Never mints a key or exposes a usable secret. No invented page controls.",
+      "inputs": {
+        "properties": {
+          "includeManaged": {
+            "type": "boolean",
+            "description": "Include integration-managed preview keys when true. Omitted uses the API default false; explicit false is serialized."
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeployKeyInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listProjectDeployments": {
+      "description": "Read a project's deployment array with optional includeLocal, isDefault, and deploymentType filters. Local visibility is member-scoped; this endpoint has no pagination controls.",
+      "inputs": {
+        "properties": {
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "includeLocal": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projectId"
+        ]
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeploymentInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listProjectTags": {
+      "description": "Read one cursor page of project tag names for the selected team.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:ProjectTagInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listProjects": {
+      "description": "Read one page of projects. query maps to q; tags are repeated tag parameters with API any-tag semantics. No automatic page traversal.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "query": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:ProjectInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listTeamAccessTokens": {
+      "description": "Read one team-token metadata page created by the authenticated member. PAT/OAuth-team/team-token API authorization is authoritative. Member-scoped visibility cannot prove global absence or ownership; no usable secrets are returned.",
+      "inputs": {
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:AccessTokenInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listTeamDeployments": {
+      "description": "Read one team deployment page with supported sort/search/type/project/creator/default filters. IDs remain exact decimal strings. No automatic traversal or local-deployment visibility guarantee.",
+      "inputs": {
+        "properties": {
+          "creatorId": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Opaque cursor returned by this same query and filter set. Omit for the first page; no automatic traversal."
+          },
+          "deploymentType": {
+            "$ref": "#/types/convex:index:DeploymentType"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Integer page size from 1 through 100. Omission uses the API default."
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "sortBy": {
+            "$ref": "#/types/convex:index:DeploymentSortField"
+          },
+          "sortOrder": {
+            "$ref": "#/types/convex:index:SortOrder"
+          },
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:DeploymentInfo"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/types/convex:index:Pagination"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      }
+    },
+    "convex:index:listTeamMembers": {
+      "description": "Read team members and attached-role/directory metadata. PAT-only API. Does not assign, invite, remove, or detach members. No pagination controls exist. Emails are secret outputs; prefer Output calls or explicitly wrap Promise results with pulumi.secret.",
+      "inputs": {
+        "properties": {
+          "teamId": {
+            "type": "string",
+            "description": "Canonical decimal team ID. Uses only the explicitly selected provider's teamId convenience default when omitted."
+          }
+        },
+        "type": "object"
+      },
+      "outputs": {
+        "properties": {
+          "directorySynced": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/types/convex:index:TeamMemberInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
