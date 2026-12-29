@@ -54,3 +54,29 @@ test("live workflow requires dispatch, explicit mutation acknowledgment, default
       assert.match(match[1] ?? "", /@[a-f0-9]{40}$/);
   }
 });
+
+test("candidate workflow prepares only authorized-source SDK/native artifacts without publishing or tagging", () => {
+  const workflow = readFileSync(
+    join(root, ".github/workflows/candidate.yml"),
+    "utf8",
+  );
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /github\.repository == 'l3dotdev\/pulumi-convex'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /contents: read/);
+  assert.ok(!/^\s+(?:push|pull_request|release):/m.test(workflow));
+  assert.ok(!workflow.includes("secrets."));
+  assert.ok(
+    !workflow.includes("npm publish") &&
+      !workflow.includes("gh release") &&
+      !workflow.includes("git tag"),
+  );
+  assert.ok(
+    workflow.includes("pnpm build:artifacts") &&
+      workflow.includes("pnpm pack:candidate"),
+  );
+  assert.ok(
+    !workflow.includes("id-token: write") &&
+      !workflow.includes("attestations: write"),
+  );
+});

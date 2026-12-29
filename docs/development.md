@@ -140,6 +140,12 @@ tests cover the current public surface.
 Generated `tsconfig.json` is excluded from handwritten formatting, but is
 compiled and compared by the scoped generation check.
 
+Distribution identity and the candidate-only artifact workflow are documented
+in [release readiness](release.md). `pnpm pack:candidate` requires matching
+previously built native artifacts. `pnpm test:plugin:consumer` uses the external
+packed SDK and an empty plugin home, with only the configured download host
+redirected to a loopback fixture; it never fetches unpublished GitHub assets.
+
 ## Offline and live verification
 
 Do not provide Convex credentials to ordinary unit, tooling, or fixture-engine

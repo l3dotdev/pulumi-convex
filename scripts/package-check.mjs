@@ -131,6 +131,7 @@ for (const name of ["Provider", "Project", "Deployment", "DeployKey", "CodeDeplo
 assert.equal(typeof sdk.operations.TeamInvitation, "function");
 assert.equal(sdk.DeploymentType.Development, "dev");
 assert.equal(require("@l3dev/pulumi-convex/bin/utilities").getVersion(), "${manifest.version}");
+assert.equal(require("@l3dev/pulumi-convex/bin/utilities").resourceOptsDefaults().pluginDownloadURL, ${JSON.stringify(manifest.pulumi.server)});
 `,
   );
   run(process.execPath, ["runtime.cjs"], temporary);
@@ -169,8 +170,16 @@ export const receipt: convex.operations.TeamInvitationArgs = {
     ],
     temporary,
   );
+  if (process.argv.includes("--plugin-fixture")) {
+    const evidence = run(
+      process.execPath,
+      [join(root, "scripts/plugin-fixture-check.mjs"), "--consumer", temporary],
+      temporary,
+    );
+    console.log(evidence.trim());
+  }
   console.log(
-    `Packed ${manifest.name}@${manifest.version}: ${files.length} files, isolated offline pnpm runtime/declarations/plugin metadata PASS; acquisition/live execution NOT RUN.`,
+    `Packed ${manifest.name}@${manifest.version}: ${files.length} files, isolated offline pnpm runtime/declarations/plugin metadata PASS; ${process.argv.includes("--plugin-fixture") ? "uncached packed-SDK fixture acquisition PASS; real GitHub/live execution NOT RUN" : "real-host acquisition/live execution NOT RUN"}.`,
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });

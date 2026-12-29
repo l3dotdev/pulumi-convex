@@ -79,6 +79,7 @@ jobs:
           CONVEX_BUILD_TARGETS: ${{ matrix.target }}
         run: pnpm build:artifacts
       - run: pnpm test:plugin:fixture
+      - run: pnpm test:plugin:consumer
       - name: Checks did not rewrite tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
