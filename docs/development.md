@@ -140,6 +140,13 @@ tests cover the current public surface.
 Generated `tsconfig.json` is excluded from handwritten formatting, but is
 compiled and compared by the scoped generation check.
 
+CI installs the exact native Pulumi CLI in an explicit setup step using reviewed
+upstream archive checksums, validates the executable architecture and version,
+and exports its absolute path. Local tests still require an installed CLI and
+never download it. Packed-consumer checks derive a standalone frozen lockfile
+from the reviewed workspace registry graph and the actual SDK tarball integrity;
+their offline install uses an empty registry metadata cache.
+
 Distribution identity and the candidate-only artifact workflow are documented
 in [release readiness](release.md). `pnpm pack:candidate` requires matching
 previously built native artifacts. `pnpm test:plugin:consumer` uses the external

@@ -1,6 +1,7 @@
 # Candidate artifacts and release readiness
 
-**Nothing is authorized for publication, tagging, pushing, or live mutation.**
+**Publication, tagging, agent-initiated pushes, and live mutation remain unauthorized.**
+The user pushed the candidate preparation commits to the configured repository.
 `1.0.0` remains candidate/scaffold metadata, not a claim of an existing release.
 
 ## Current evidence
@@ -13,7 +14,7 @@
   external offline pnpm tarball install with runtime/declaration/plugin-metadata
   checks. It installs neither an application CLI nor a Go toolchain.
 - Handwritten Go aggregate statement coverage passes the unchanged **90%** gate
-  (90.03% locally after distribution metadata changes). Generated HTTP code and test-only fixtures are excluded;
+  (90.04% locally after CI portability fixes). Generated HTTP code and test-only fixtures are excluded;
   executable tooling and entrypoints remain included. TypeScript overlay runtime
   coverage is explicitly not applicable while no production overlays exist.
 - Native Windows process/redaction/descendant tests pass. A network-disabled,
@@ -44,11 +45,24 @@
 - Every live acceptance subset is **NOT RUN**. Restricted team creation remains
   unconditionally guarded before any request.
 
-The GitHub Actions native-platform matrix is prepared in
-`.github/workflows/offline.yml`, but has not run remotely. Its pull-request jobs
-have read-only permissions, no live secrets, disabled acceptance, fixed tool
-versions, and SHA-pinned actions. A matrix definition is not evidence that those
-native jobs have passed.
+The [first distribution-metadata verification run](https://github.com/l3dotdev/pulumi-convex/actions/runs/52636213771)
+at commit `f35d6c1` **failed**. Windows and both macOS jobs exposed temporary-path
+alias assumptions; Linux ARM64 received an x64 Pulumi CLI from the pinned setup
+action. Linux amd64 passed unit, SDK, coverage, race, CLI compatibility and the
+complete engine suite, then failed external offline package resolution because
+the frozen workspace install had not populated registry metadata. None of these
+partial results establishes a passing matrix or release readiness.
+
+The follow-up fixes canonicalize staging paths before containment checks, install
+checksum-pinned architecture-verified Pulumi binaries in explicit CI setup, and
+derive an external consumer lock from reviewed registry resolutions plus the
+actual packed SDK's integrity. The consumer install remains frozen and offline
+with an empty metadata cache. Native rerun results are still required.
+
+The matrix in `.github/workflows/offline.yml` has read-only permissions, no live
+secrets, disabled acceptance, fixed tool versions and SHA-pinned actions. CLI
+dependency download is an explicit setup step, never implicit test/provider
+installation. A matrix definition is not evidence that its native jobs passed.
 
 ## Local candidate commands
 

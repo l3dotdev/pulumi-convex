@@ -9,7 +9,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { consumerLock } from "./consumer-lock.mjs";
 import { validatePackedSDK } from "./package-policy.mjs";
 import { root, runSteps, stepsFor } from "./workspace.mjs";
 
@@ -81,20 +82,17 @@ try {
     run(tar, ["-xOzf", archive, "package/package.json"], temporary),
   );
   validatePackedSDK(manifest, files);
+  const consumer = consumerLock(
+    readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
+    basename(archive),
+    readFileSync(archive),
+    manifest,
+  );
   writeFileSync(
     join(temporary, "package.json"),
-    JSON.stringify({
-      name: "convex-isolated-packed-consumer",
-      private: true,
-      version: "1.0.0",
-      dependencies: {
-        "@l3dev/pulumi-convex": `file:${archive.replaceAll("\\", "/")}`,
-        "@pulumi/pulumi": "3.278.0",
-      },
-      devDependencies: { typescript: "5.9.3", "@types/node": "24.10.1" },
-      pnpm: { overrides: { "@pulumi/pulumi": "3.278.0" } },
-    }),
+    JSON.stringify(consumer.manifest),
   );
+  writeFileSync(join(temporary, "pnpm-lock.yaml"), consumer.lockfile);
   run(
     process.execPath,
     [
@@ -102,7 +100,9 @@ try {
       "install",
       "--offline",
       "--ignore-scripts",
-      "--no-frozen-lockfile",
+      "--frozen-lockfile",
+      "--cache-dir",
+      join(temporary, "empty-metadata-cache"),
       "--store-dir",
       dirname(store),
     ],
