@@ -66,6 +66,14 @@ Default-variable refresh and import SHALL select the requested project/type/name
 - **WHEN** a read function returns environment-variable values
 - **THEN** returned values retain secret classification and do not appear as plaintext in preview output
 
+### Requirement: Complete default-variable lookup
+
+Default-variable resource lookup SHALL use exact-name and deployment-type filters and require complete results. The pinned operation exposes no continuation request control. Unexpected `hasMore: true` SHALL fail with a secret-safe diagnostic rather than inventing a cursor parameter or treating incomplete data as authoritative presence or absence.
+
+#### Scenario: A default-variable response unexpectedly requires pagination
+- **WHEN** a default-variable lookup returns `hasMore: true` but the verified operation exposes no continuation request control
+- **THEN** the provider reports unsupported unexpected pagination without claiming the tuple is missing, accepting an incomplete value, or fabricating a continuation request
+
 ### Requirement: Opt-in propagation to existing deployments
 
 Default-variable changes SHALL affect future deployments by default. Propagation to existing cloud deployments SHALL require explicit opt-in for create, update, or delete and SHALL be documented as asynchronous and potentially overwriting existing deployment values.
@@ -81,10 +89,6 @@ Default-variable changes SHALL affect future deployments by default. Propagation
 ### Requirement: Configuration lifecycle convergence
 
 Domain and default-variable resources SHALL support refresh, import, no-change reapply, and idempotent deletion. Confirmed missing entries SHALL be distinguished from incomplete pagination, forbidden reads, and transient failures.
-
-#### Scenario: A target is not on the first page
-- **WHEN** a paginated default-variable lookup does not find the target until a later page
-- **THEN** the provider continues lookup rather than reporting the resource missing
 
 #### Scenario: Configuration is unchanged
 - **WHEN** a refreshed domain or default variable matches desired state

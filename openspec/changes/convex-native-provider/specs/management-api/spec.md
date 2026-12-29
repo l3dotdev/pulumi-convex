@@ -71,12 +71,20 @@ The provider SHALL honor operation deadlines and cancellation. Retries SHALL be 
 List functions SHALL expose available filters, page limits, and continuation cursors without silently discarding results. Missing and null optional query values SHALL be serialized according to the API contract.
 
 #### Scenario: A page has additional results
-- **WHEN** Convex returns a continuation cursor
+- **WHEN** an operation with verified continuation request controls returns a continuation cursor
 - **THEN** the function returns that cursor with the current page so the caller can retrieve subsequent results
 
 #### Scenario: An optional selector is absent
 - **WHEN** a caller omits an optional query selector
 - **THEN** the provider omits it rather than sending a textual undefined or an unintended null
+
+### Requirement: Verified continuation controls
+
+A continuation field in a response SHALL NOT by itself establish a supported continuation request. When an operation exposes no verified continuation request control, the provider SHALL report unexpected incomplete pagination rather than inventing a request parameter or claiming complete results.
+
+#### Scenario: An operation has no verified cursor input
+- **WHEN** its response announces more results but its verified contract exposes no continuation request control
+- **THEN** the provider reports the unsupported incomplete response without fabricating a request or claiming complete results
 
 ### Requirement: Verified handling of incomplete contracts
 

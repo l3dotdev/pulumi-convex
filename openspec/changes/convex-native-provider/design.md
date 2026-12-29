@@ -198,6 +198,8 @@ Replacement policy is resource-specific. Prefer create-before-delete where names
 
 Default-variable resources own one tuple. Read with deployment-type filtering or split coalesced responses. Upsert/delete only the tuple; default `applyToExistingDeployments` to false. When opted in, submission is asynchronous and not a promise of complete propagation. Deleting a project/default variable can have wider remote effects; documentation must distinguish those effects from Pulumi graph ownership.
 
+For default-variable resource lookup, use the declared exact-name and deployment-type filters and require `pagination.hasMore` to be false. Despite its paginated response wrapper, the pinned operation declares no cursor/limit request controls. Official dashboard code also rejects unexpected pagination, while the official CLI uses filtered single-response lookup. Record this source-level evidence in `provider/api/evidence/default-variable-pagination.md`; it is not live verification. Do not add an invented cursor parameter or broaden normalization. Unexpected incomplete pagination fails safely without accepting an incomplete value or reporting absence. This operation-specific policy does not weaken supported cursor traversal for other resources.
+
 ### 6. Credential ownership and security
 
 Secrets are marked in inferred schema and runtime property handling, including function results containing environment values. Preserve one-time outputs from prior state during refresh; metadata-only imports leave secret outputs absent, not a placeholder that looks usable. The state backend's encryption and access policy remain the consumer's responsibility.
@@ -214,7 +216,7 @@ Custom-role creation decodes the declared 201 `CustomRoleResponse`; team-token c
 
 ### 7. Read functions and explicit operation receipts
 
-Register typed read functions for every GET mapping, preserving API-supported selectors and page controls. Public list functions return one page and its cursor; resource lookup helpers exhaust pages safely with repeated-cursor protection. Do not invent cross-page guarantees the API does not provide.
+Register typed read functions for every GET mapping, preserving API-supported selectors and page controls. Where an operation exposes verified continuation request controls, public list functions return one page and its cursor, and resource lookup helpers exhaust pages safely with repeated-cursor protection. A response cursor alone is not evidence of a supported continuation request. Operations without verified continuation request controls, including the current default-variable listing, fail safely on unexpected incomplete pagination rather than inventing parameters or claiming complete results. Do not invent cross-page guarantees the API does not provide.
 
 Non-CRUD mutations use separate operation resource types in the `operations` module, not ordinary invokes. Each requires `executionKey`; all action arguments and the key are replace-causing. Create performs the action only outside preview; successful outputs include a receipt ID, safe target metadata, and outcome. Read preserves the historical receipt, and delete is explicitly local/no-op remotely. Receipt import is rejected with guidance because no remote receipt service exists. There is no generic arbitrary-URL or arbitrary-method action escape hatch.
 
