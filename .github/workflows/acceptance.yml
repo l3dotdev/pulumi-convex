@@ -1,0 +1,74 @@
+name: Manually authorized acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Explicit live subset (restricted remains NOT RUN)
+        required: true
+        type: choice
+        default: ordinary
+        options:
+          - ordinary
+          - credentials
+          - roles
+          - operations
+          - domains
+          - code
+          - code-dry-run
+          - restricted
+      authorize-live-mutations:
+        description: I authorize this subset on a dedicated disposable team/account
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    # No PR trigger, pull_request_target, fork head checkout, or arbitrary ref.
+    if: inputs.authorize-live-mutations && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Administrators must provision these environments with required reviewers.
+    environment: convex-live-${{ inputs.scope }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.24.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.15.0
+          cache: pnpm
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: 1.27.5
+          cache-dependency-path: provider/go.sum
+      # Secrets are not exposed during dependency installation.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm deps:go
+      - name: Execute only the explicitly selected subset
+        env:
+          CONVEX_ACCEPTANCE: "1"
+          CONVEX_ACCEPTANCE_SCOPE: ${{ inputs.scope }}
+          CONVEX_ACCEPTANCE_DEDICATED_TEAM: ${{ vars.CONVEX_ACCEPTANCE_DEDICATED_TEAM }}
+          CONVEX_ACCEPTANCE_DEDICATED_ACCOUNT: ${{ vars.CONVEX_ACCEPTANCE_DEDICATED_ACCOUNT }}
+          CONVEX_ACCEPTANCE_CREDENTIAL_CONTEXT: ${{ vars.CONVEX_ACCEPTANCE_CREDENTIAL_CONTEXT }}
+          CONVEX_ACCEPTANCE_TEAM_ID: ${{ vars.CONVEX_ACCEPTANCE_TEAM_ID }}
+          CONVEX_ACCEPTANCE_DOMAIN_SUFFIX: ${{ vars.CONVEX_ACCEPTANCE_DOMAIN_SUFFIX }}
+          CONVEX_ACCEPTANCE_ACCESS_TOKEN: ${{ secrets.CONVEX_ACCEPTANCE_ACCESS_TOKEN }}
+          CONVEX_ACCEPTANCE_RECORDS_DIR: ${{ runner.temp }}/convex-acceptance-records
+          GOTOOLCHAIN: local
+        run: pnpm test:acceptance:report
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: acceptance-${{ inputs.scope }}-${{ github.run_id }}
+          path: |
+            coverage/acceptance/
+            ${{ runner.temp }}/convex-acceptance-records/
+          if-no-files-found: error
+          retention-days: 30
