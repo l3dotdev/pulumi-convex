@@ -40,7 +40,9 @@ export const commands = [
   "test:acceptance",
   "test:acceptance:report",
   "pack:check",
+  "pack:candidate",
   "test:plugin:fixture",
+  "test:plugin:consumer",
 ];
 
 /**
@@ -225,6 +227,7 @@ export function stepsFor(command, selected = tools()) {
           "-pyflakes=",
           "../.github/workflows/offline.yml",
           "../.github/workflows/acceptance.yml",
+          "../.github/workflows/candidate.yml",
         ]),
       ];
     case "format":
@@ -320,8 +323,15 @@ export function stepsFor(command, selected = tools()) {
       return [script("scripts/acceptance-report.mjs")];
     case "pack:check":
       return [script("scripts/package-check.mjs")];
+    case "pack:candidate":
+      return [
+        script("scripts/build-sdk.mjs"),
+        script("scripts/package-candidate.mjs"),
+      ];
     case "test:plugin:fixture":
       return [script("scripts/plugin-fixture-check.mjs")];
+    case "test:plugin:consumer":
+      return [script("scripts/package-check.mjs", ["--plugin-fixture"])];
     default:
       throw new Error(
         `Unknown command ${command}. Available: ${commands.join(", ")}`,

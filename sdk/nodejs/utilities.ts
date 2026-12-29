@@ -53,7 +53,7 @@ export function getVersion(): string {
 
 /** @internal */
 export function resourceOptsDefaults(): any {
-    return { version: getVersion() };
+    return { version: getVersion(), pluginDownloadURL: "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}" };
 }
 
 /** @internal */

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { archiveBinary, selectTargets } from "./artifact-policy.mjs";
 import { root, tools } from "./workspace.mjs";
+import { releaseInputs } from "./release-policy.mjs";
 
 const manifest = JSON.parse(
   readFileSync(join(root, "sdk/nodejs/package.json"), "utf8"),
@@ -19,6 +20,24 @@ const schema = JSON.parse(
   readFileSync(join(root, "provider/schema.json"), "utf8"),
 );
 const version = manifest.version;
+const distribution = releaseInputs(root);
+if (
+  process.env.CONVEX_CANDIDATE_VERSION &&
+  process.env.CONVEX_CANDIDATE_VERSION !== version
+) {
+  throw new Error(
+    "Requested candidate version differs from reviewed package metadata",
+  );
+}
+if (
+  process.env.GITHUB_REPOSITORY &&
+  `https://github.com/${process.env.GITHUB_REPOSITORY}` !==
+    distribution.repository
+) {
+  throw new Error(
+    "Candidate provenance repository differs from the authorized source",
+  );
+}
 if (
   !/^\d+\.\d+\.\d+$/.test(version) ||
   version !== schema.version ||
@@ -30,6 +49,27 @@ if (
 }
 const targets = selectTargets(process.env.CONVEX_BUILD_TARGETS);
 const selected = tools();
+const revision = spawnSync("git", ["rev-parse", "HEAD"], {
+  cwd: root,
+  encoding: "utf8",
+  shell: false,
+});
+const state = spawnSync(
+  "git",
+  ["status", "--porcelain", "--untracked-files=normal"],
+  { cwd: root, encoding: "utf8", shell: false },
+);
+const sourceCommit = revision.stdout?.trim();
+if (
+  revision.status !== 0 ||
+  state.status !== 0 ||
+  !/^[a-f0-9]{40,64}$/.test(sourceCommit ?? "") ||
+  (process.env.GITHUB_SHA && process.env.GITHUB_SHA !== sourceCommit)
+) {
+  throw new Error(
+    "Candidate provenance requires a verified source commit matching the CI checkout",
+  );
+}
 const output = join(root, "dist", `candidate-v${version}`);
 mkdirSync(output, { recursive: true });
 const temporaryBase =
@@ -127,7 +167,14 @@ try {
         version,
         candidateOnly: true,
         published: false,
-        releaseHost: "not-configured",
+        releaseHost: distribution.pluginDownloadURL,
+        repository: distribution.repository,
+        provenanceWorkflow: distribution.provenanceWorkflow,
+        sourceCommit,
+        sourceTree: state.stdout.trim()
+          ? "dirty-local-worktree"
+          : "clean-commit",
+        provenanceStatus: "candidate-metadata-only-not-an-attestation",
         liveAcceptance: "not-run",
         artifacts,
       },

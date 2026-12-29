@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "candidateVersion": "1.0.0",
+  "repository": "https://github.com/l3dotdev/pulumi-convex",
+  "pluginDownloadURL": "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}",
+  "npmPackage": "@l3dev/pulumi-convex",
+  "provenanceWorkflow": ".github/workflows/candidate.yml",
+  "defaultBranch": "main"
+}

@@ -2,13 +2,16 @@
 package provider
 
 import (
+	"errors"
 	"os"
 
 	"github.com/l3dev/pulumi-convex/provider/internal/code"
 	"github.com/l3dev/pulumi-convex/provider/internal/configuration"
 	"github.com/l3dev/pulumi-convex/provider/internal/functions"
 	"github.com/l3dev/pulumi-convex/provider/internal/operations"
+	"github.com/l3dev/pulumi-convex/provider/internal/releaseconfig"
 	"github.com/l3dev/pulumi-convex/provider/internal/resources"
+	"github.com/l3dev/pulumi-convex/provider/internal/version"
 	p "github.com/pulumi/pulumi-go-provider"
 	"github.com/pulumi/pulumi-go-provider/infer"
 	"github.com/pulumi/pulumi-go-provider/middleware/schema"
@@ -18,6 +21,13 @@ import (
 // New constructs the native plugin without contacting Convex. The lower-level
 // inference API supports configuration/schema without registering dummy objects.
 func New() (p.Provider, error) {
+	distribution, err := releaseconfig.Load()
+	if err != nil {
+		return p.Provider{}, err
+	}
+	if distribution.CandidateVersion != version.Version {
+		return p.Provider{}, errors.New("provider version differs from reviewed candidate release metadata")
+	}
 	projectRecovery, err := operations.NewProjectRecovery()
 	if err != nil {
 		return p.Provider{}, err
@@ -105,9 +115,12 @@ func New() (p.Provider, error) {
 			"operations": "operations", "code": "index",
 		},
 		Metadata: schema.Metadata{
-			DisplayName: "Convex",
-			Description: "Native Convex Management API resources and explicit workspace code deployment.",
-			License:     "MIT", Publisher: "l3dotdev",
+			Homepage:          distribution.Repository,
+			Repository:        distribution.Repository,
+			PluginDownloadURL: distribution.PluginDownloadURL,
+			DisplayName:       "Convex",
+			Description:       "Native Convex Management API resources and explicit workspace code deployment.",
+			License:           "MIT", Publisher: "l3dotdev",
 			Keywords: []string{"pulumi", "convex", "database", "native"},
 			LanguageMap: map[string]any{
 				"nodejs": map[string]any{

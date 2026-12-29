@@ -37,7 +37,9 @@
     "test:acceptance": "node scripts/run.mjs test:acceptance",
     "test:acceptance:report": "node scripts/run.mjs test:acceptance:report",
     "pack:check": "node scripts/run.mjs pack:check",
-    "test:plugin:fixture": "node scripts/run.mjs test:plugin:fixture"
+    "pack:candidate": "node scripts/run.mjs pack:candidate",
+    "test:plugin:fixture": "node scripts/run.mjs test:plugin:fixture",
+    "test:plugin:consumer": "node scripts/run.mjs test:plugin:consumer"
   },
   "engines": {
     "node": ">=22.12.0"

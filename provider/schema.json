@@ -9,7 +9,10 @@
     "database",
     "native"
   ],
+  "homepage": "https://github.com/l3dotdev/pulumi-convex",
   "license": "MIT",
+  "repository": "https://github.com/l3dotdev/pulumi-convex",
+  "pluginDownloadURL": "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}",
   "publisher": "l3dotdev",
   "language": {
     "nodejs": {

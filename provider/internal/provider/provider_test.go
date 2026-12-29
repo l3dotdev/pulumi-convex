@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/l3dev/pulumi-convex/provider/internal/releaseconfig"
 	"github.com/l3dev/pulumi-convex/provider/internal/version"
 	p "github.com/pulumi/pulumi-go-provider"
 )
@@ -17,6 +18,15 @@ func TestNew(t *testing.T) {
 	}
 }
 
+func TestProviderRejectsMismatchedCandidateVersion(t *testing.T) {
+	prior := version.Version
+	version.Version = "0.0.0"
+	defer func() { version.Version = prior }()
+	if _, err := New(); err == nil {
+		t.Fatal("provider constructed with mismatched distribution version")
+	}
+}
+
 func TestSchemaRegistrationAndMetadata(t *testing.T) {
 	t.Parallel()
 	provider, err := New()
@@ -26,6 +36,10 @@ func TestSchemaRegistrationAndMetadata(t *testing.T) {
 	spec, err := p.GetSchema(context.Background(), version.Name, version.Version, provider)
 	if err != nil {
 		t.Fatal(err)
+	}
+	distribution, err := releaseconfig.Load()
+	if err != nil || spec.Repository != distribution.Repository || spec.Homepage != distribution.Repository || spec.PluginDownloadURL != distribution.PluginDownloadURL {
+		t.Fatal("schema lost the authorized repository or native plugin archive host")
 	}
 	project, exists := spec.Resources["convex:index:Project"]
 	if !exists || project.Description == "" || project.InputProperties["name"].Type != "string" {

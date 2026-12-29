@@ -30,8 +30,8 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 		Types        string            `json:"types"`
 		Dependencies map[string]string `json:"dependencies"`
 		Pulumi       struct {
-			Name, Version string
-			Resource      bool
+			Name, Version, Server string
+			Resource              bool
 		} `json:"pulumi"`
 	}
 	if err := json.Unmarshal(first["package.json"], &manifest); err != nil {
@@ -40,8 +40,12 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 	if manifest.Name != "@l3dev/pulumi-convex" || manifest.Version != "1.0.0" ||
 		manifest.Main != "bin/index.js" || manifest.Types != "bin/index.d.ts" || manifest.Pulumi.Name != "convex" ||
 		manifest.Pulumi.Version != manifest.Version || !manifest.Pulumi.Resource || len(manifest.Dependencies) != 1 ||
-		manifest.Dependencies["@pulumi/pulumi"] == "" {
+		manifest.Dependencies["@pulumi/pulumi"] == "" ||
+		manifest.Pulumi.Server != "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}" {
 		t.Fatal("SDK identity, version, plugin metadata, or dependency policy changed")
+	}
+	if !bytes.Contains(first["utilities.ts"], []byte(`pluginDownloadURL: "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}"`)) {
+		t.Fatal("resource/invoke defaults lost the reviewed plugin archive host")
 	}
 	if !bytes.Contains(first["deployment.ts"], []byte("class Deployment")) ||
 		!bytes.Contains(first["project.ts"], []byte("class Project")) ||

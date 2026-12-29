@@ -5,7 +5,14 @@ import { validatePackedSDK } from "./package-policy.mjs";
 const manifest = {
   name: "@l3dev/pulumi-convex",
   version: "1.0.0",
-  pulumi: { name: "convex", version: "1.0.0", resource: true },
+  pulumi: {
+    name: "convex",
+    version: "1.0.0",
+    resource: true,
+    server:
+      "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}",
+  },
+  repository: "https://github.com/l3dotdev/pulumi-convex",
   main: "bin/index.js",
   types: "bin/index.d.ts",
   dependencies: { "@pulumi/pulumi": "^3.278.0" },

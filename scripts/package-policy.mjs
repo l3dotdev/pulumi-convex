@@ -1,12 +1,18 @@
+import { releaseInputs } from "./release-policy.mjs";
+import { root } from "./workspace.mjs";
+
 /** @param {Record<string, any>} manifest @param {string[]} files */
 export function validatePackedSDK(manifest, files) {
+  const distribution = releaseInputs(root);
   if (
     manifest.name !== "@l3dev/pulumi-convex" ||
     manifest.version !== manifest.pulumi?.version ||
     manifest.pulumi?.name !== "convex" ||
     manifest.pulumi?.resource !== true ||
     manifest.main !== "bin/index.js" ||
-    manifest.types !== "bin/index.d.ts"
+    manifest.types !== "bin/index.d.ts" ||
+    manifest.repository !== distribution.repository ||
+    manifest.pulumi?.server !== distribution.pluginDownloadURL
   ) {
     throw new Error(
       "Packed SDK identity, entrypoints or plugin version metadata is invalid",
