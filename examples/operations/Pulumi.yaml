@@ -1,0 +1,3 @@
+name: convex-operations-example
+runtime: nodejs
+description: One explicitly selected historical operation receipt; no automatic undo, replay or ephemeral-token renewal.

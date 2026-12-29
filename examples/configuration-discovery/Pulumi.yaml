@@ -1,0 +1,3 @@
+name: convex-configuration-discovery-example
+runtime: nodejs
+description: Metadata-only credential/configuration queries with explicit providers and secret-safe default values.

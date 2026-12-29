@@ -1,0 +1,9 @@
+{
+  "name": "convex-discovery-example",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@l3dev/pulumi-convex": "workspace:*",
+    "@pulumi/pulumi": "3.278.0"
+  }
+}

@@ -1,0 +1,3 @@
+name: convex-code-deployment-example
+runtime: nodejs
+description: Explicit infrastructure/key graph followed by an installed-workspace code release with optional isolated preview validation.

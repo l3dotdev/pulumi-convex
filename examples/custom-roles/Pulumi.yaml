@@ -1,0 +1,3 @@
+name: convex-custom-roles-example
+runtime: nodejs
+description: Protected custom-role definition with exact permission selectors and no implicit membership assignment.

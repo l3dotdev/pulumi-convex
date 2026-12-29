@@ -1,0 +1,3 @@
+name: convex-credential-rotation-example
+runtime: nodejs
+description: Explicit bootstrap authentication, independently owned credentials, rotation, and metadata-only import.

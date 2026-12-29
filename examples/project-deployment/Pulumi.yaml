@@ -1,0 +1,3 @@
+name: convex-project-deployment-example
+runtime: nodejs
+description: Separately protected Convex project and cloud backend ownership.

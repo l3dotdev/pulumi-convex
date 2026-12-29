@@ -1,0 +1,3 @@
+name: convex-discovery-example
+runtime: nodejs
+description: Read-only project and deployment discovery with explicit provider routing.
