@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "cliVersion": "1.52.0",
+  "nodeRequirement": "stable Node >=22",
+  "lockfile": "pnpm v9 format; already installed, application-local convex",
+  "targets": ["prod", "dev", "preview", "custom"],
+  "authentication": "Matching deployment-specific key for an existing hosted target only",
+  "integrationSuppression": "Mandatory version-gated --skip-workos-check in apply and dry-run",
+  "preview": "Off by default; genuine create/update callbacks only; unknown prerequisites visibly skip; no synthetic diffs or every-preview guarantee",
+  "fixtureStatus": "passed-offline",
+  "liveStatus": "not-run",
+  "restrictions": [
+    "No project/provisioning keys, backend creation, local/self-hosted targets, saved login or ambient/provider-token fallback.",
+    "Trusted installed application tooling, not a security sandbox or full deployment rehearsal.",
+    "One code owner per target; external stacks/CI require coordination. Receipt deletion retains code; import and automatic data rollback are unsupported.",
+    "Windows native runner and Linux race/process-group tests passed locally; other native platform runs remain CI evidence, not claimed local results."
+  ],
+  "tests": [
+    "tests/cli-compatibility/raw-cli.test.mjs:unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs use only fixture backend",
+    "tests/cli-compatibility/compatibility.test.mjs:pinned real deploy preflight suppresses AuthKit in apply and dry-run without relaxing safeguards",
+    "tests/cli-workspace/stage_test.go:TestInstalledPnpmWorkspaceStagesAndRunsPinnedCLIWithoutCheckoutWrites",
+    "tests/engine/code_deployment_test.go:TestCodeEngineSavedPlanRejectsChangedSourceBeforePush",
+    "internal/code/resource_protocol_test.go:TestCodeProtocolPreviewOptInUnknownSkipsAndSnapshotMismatch"
+  ]
+}

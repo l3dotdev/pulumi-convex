@@ -1,0 +1,11 @@
+{
+  "name": "convex-installed-backend-example",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "convex": "1.52.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
