@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "parameterSchemas": {
+    "POST /deployments/{deployment_name}/delete#deployment_name": "consistent-path-occurrences",
+    "GET /teams/{team_id}/list_deployment_classes#team_id": "consistent-path-occurrences",
+    "GET /teams/{team_id}/list_deployment_regions#team_id": "consistent-path-occurrences",
+    "POST /deployments/{deployment_name}/create_deploy_key#deployment_name": "consistent-path-occurrences",
+    "GET /deployments/{deployment_name}/list_deploy_keys#deployment_name": "consistent-path-occurrences",
+    "POST /deployments/{deployment_name}/delete_deploy_key#deployment_name": "consistent-path-occurrences",
+    "POST /deployments/{deployment_name}/create_custom_domain#deployment_name": "consistent-path-occurrences",
+    "POST /deployments/{deployment_name}/delete_custom_domain#deployment_name": "consistent-path-occurrences",
+    "GET /deployments/{deployment_name}/custom_domains#deployment_name": "consistent-path-occurrences",
+    "POST /deployments/{deployment_name}/validate_custom_domains#deployment_name": "consistent-path-occurrences",
+    "GET /teams/{team_id}/list_members#team_id": "consistent-path-occurrences",
+    "POST /teams/{team_id}/invite_team_member#team_id": "consistent-path-occurrences",
+    "GET /teams/{team_id}/list_pending_invites#team_id": "consistent-path-occurrences",
+    "POST /teams/{team_id}/cancel_team_member_invite#team_id": "consistent-path-occurrences"
+  }
+}
