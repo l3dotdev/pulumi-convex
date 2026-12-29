@@ -50,9 +50,8 @@ jobs:
         with:
           go-version: 1.27.5
           cache-dependency-path: provider/go.sum
-      - uses: pulumi/setup-pulumi@b374ceb6168550de27c6eba92e01c1a774040e11 # v2
-        with:
-          pulumi-version: 3.272.0
+      - name: Install checksum-pinned native Pulumi CLI
+        run: node scripts/install-pulumi-ci.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm deps:go
       - run: pnpm generate:check
@@ -83,7 +82,7 @@ jobs:
       - name: Checks did not rewrite tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
+        if: ${{ always() && (success() || hashFiles('coverage/**', 'dist/**') != '') }}
         with:
           name: offline-evidence-${{ matrix.target }}
           path: |
