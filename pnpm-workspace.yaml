@@ -1,0 +1,5 @@
+packages:
+  - sdk/nodejs
+  - sdk/nodejs/tests
+  - examples/*
+  - provider/tests/cli-compatibility

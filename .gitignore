@@ -1,0 +1,13 @@
+node_modules/
+bin/
+dist/
+coverage/
+*.tsbuildinfo
+*.tgz
+*.test
+.env
+.env.*
+!.env.example
+Pulumi.*.yaml
+!Pulumi.yaml
+.acceptance/

@@ -1,2 +1,5 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Keep reproducible generated text byte-stable on every platform.
+* text=auto eol=lf
+
+# Provenance covers exact upstream bytes, including line endings.
+/provider/api/management-openapi.json -text
