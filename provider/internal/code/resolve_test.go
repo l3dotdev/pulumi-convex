@@ -27,7 +27,13 @@ func installedWorkspace(t *testing.T) (string, string) {
 	writeFixture(t, filepath.Join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nimporters:\n  apps/backend:\n    dependencies:\n      convex:\n        specifier: 1.52.0\n        version: 1.52.0\n")
 	writeFixture(t, filepath.Join(app, "node_modules", "convex", "package.json"), `{"name":"convex","version":"1.52.0","engines":{"node":">=22.0.0"},"bin":{"convex":"bin/main.js"}}`)
 	writeFixture(t, filepath.Join(app, "node_modules", "convex", "bin", "main.js"), "// fixture; never executed\n")
-	return root, app
+	// Match the resolver's physical-path contract instead of assuming t.TempDir
+	// never uses a /var alias or a Windows 8.3 short name.
+	canonical, err := realPath(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return canonical, filepath.Join(canonical, "apps", "backend")
 }
 
 func TestResolveApplicationLocalLockedCLIWithoutSubprocessOrInstallation(t *testing.T) {

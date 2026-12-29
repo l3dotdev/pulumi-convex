@@ -9,6 +9,76 @@ import (
 	"testing"
 )
 
+func TestStageCanonicalizesAliasedTemporaryParentAndKeepsCredentialContained(t *testing.T) {
+	workspace, settings := captureFixture(t)
+	snapshot, err := Capture(workspace, Sources{}, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := filepath.Join(t.TempDir(), "physical temporary parent")
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "aliased temporary parent")
+	linkDirectory(t, parent, alias)
+	stage, err := Stage(workspace, Sources{}, settings, snapshot.ReleaseFingerprint, alias)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := stage.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	canonical, err := realPath(stage.Root)
+	if err != nil || canonical != stage.Root {
+		t.Fatal("staging root retained a temporary-directory alias")
+	}
+	runtime := Runtime{NodeExecutable: filepath.Join(stage.Root, "runtime", "node")}
+	if err := stage.WithCredential("prod:cloud|aliased-stage-fixture", func(file string) error {
+		_, err := BuildCommand(workspace, stage, runtime, settings, ExecutionPolicy{}, file, nil)
+		return err
+	}); err != nil {
+		t.Fatal("canonical staged credential was rejected", err)
+	}
+	if err := stage.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(canonical); !os.IsNotExist(err) {
+		t.Fatal("canonical execution copy was not cleaned up")
+	}
+	if _, err := os.Stat(parent); err != nil {
+		t.Fatal("cleanup removed the caller-owned temporary parent")
+	}
+}
+
+func TestStageRejectsTemporaryAliasPointingInsideCallerWorkspace(t *testing.T) {
+	workspace, settings := captureFixture(t)
+	parent := filepath.Join(workspace.Root, "caller-owned-stage-parent")
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "outside alias into caller")
+	linkDirectory(t, parent, alias)
+	snapshot, err := Capture(workspace, Sources{}, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage, err := Stage(workspace, Sources{}, settings, snapshot.ReleaseFingerprint, alias)
+	if stage != nil {
+		if closeErr := stage.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	}
+	if err == nil {
+		t.Fatal("temporary alias bypassed checkout isolation")
+	}
+	entries, err := os.ReadDir(parent)
+	if err != nil || len(entries) != 0 {
+		t.Fatal("rejected staging left generated content in the checkout")
+	}
+}
+
 func TestStageIsolatedSourcesDependenciesAndCredentialCleanup(t *testing.T) {
 	workspace, settings := captureFixture(t)
 	writeFixture(t, filepath.Join(workspace.Application, ".env.local"), "CONVEX_DEPLOY_KEY=ambient-secret")

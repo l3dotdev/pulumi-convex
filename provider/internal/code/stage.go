@@ -43,6 +43,14 @@ func StageContext(ctx context.Context, workspace Workspace, sources Sources, set
 			_ = stage.Close()
 		}
 	}()
+	// Temporary directories can arrive through macOS /var aliases or Windows
+	// short names/junctions. Use the same canonical representation as credentials
+	// and dependencies before enforcing the outside-checkout boundary.
+	canonicalRoot, resolveErr := realPath(root)
+	if resolveErr != nil {
+		return nil, errors.New("cannot resolve the private isolated execution workspace")
+	}
+	root, stage.Root = canonicalRoot, canonicalRoot
 	if within(workspace.Root, root) {
 		return nil, errors.New("temporary execution workspace must be outside workspaceRoot; use a narrower declared workspace or a separate host temporary directory")
 	}
