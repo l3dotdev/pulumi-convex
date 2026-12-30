@@ -47,6 +47,8 @@ alongside generation; their workspace commands fail if the required implementati
 is absent. Planning artifacts in `openspec/` are not reformatted incidentally by
 the code formatter.
 
-The prepared native CI matrix runs the quality, coverage, CLI, engine and packed
-consumer gates without live credentials. Its presence is not a remote/native
-pass; see [current release evidence](release.md).
+The native CI matrix passed the quality, coverage, CLI, complete engine and
+packed-consumer gates without live credentials on all five supported targets at
+`f818e7e`. Linux/macOS race checks passed; Windows race checks were not run.
+See [native verification evidence](native-verification.md) and
+[current release evidence](release.md); these are not live acceptance results.

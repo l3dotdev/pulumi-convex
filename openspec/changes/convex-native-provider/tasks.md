@@ -113,8 +113,8 @@ Implement in dependency order. These tasks prepare and verify release artifacts;
 
 ## 13. CI and release-artifact preparation
 
-- [ ] 13.1 Add read-only CI gates for frozen installs, Go/TypeScript quality, unit/contract/process/protocol/engine tests, race checks, coverage thresholds, operation accounting, CLI compatibility, and deterministic generation; verify a clean run succeeds and intentional stale artifacts or missing coverage fail.
-- [ ] 13.2 Add supported-platform jobs and build native Windows amd64 plus Linux/Darwin amd64/arm64 artifacts with checksums; verify binary versions and representative management/code CLI fixture execution, including paths with spaces and process cancellation.
+- [x] 13.1 Add read-only CI gates for frozen installs, Go/TypeScript quality, unit/contract/process/protocol/engine tests, race checks, coverage thresholds, operation accounting, CLI compatibility, and deterministic generation; verify a clean run succeeds and intentional stale artifacts or missing coverage fail.
+- [x] 13.2 Add supported-platform jobs and build native Windows amd64 plus Linux/Darwin amd64/arm64 artifacts with checksums; verify binary versions and representative management/code CLI fixture execution, including paths with spaces and process cancellation.
 - [x] 13.3 Parameterize the authorized release host/repository and provenance inputs, confirm package publication history before selecting version metadata, and prepare SDK/plugin artifact workflows without publishing; verify missing release inputs fail clearly and all candidate versions agree.
 - [ ] 13.4 Test clean, uncached plugin acquisition from candidate archive fixtures and a configured candidate host when supplied; verify SDK metadata selects the correct platform/version without relying on a cached local plugin or Go installation.
 - [x] 13.5 Add manually authorized ordinary/privileged/restricted and code acceptance jobs and release-evidence reporting; verify skips are distinct from passes, CLI compatibility is reported, and fork pull requests cannot execute live code with secrets.
@@ -122,6 +122,6 @@ Implement in dependency order. These tasks prepare and verify release artifacts;
 
 ## 14. Integrated readiness verification
 
-- [ ] 14.1 Run the complete offline quality/generation/test/package suite from a clean checkout; verify reproducibility, infrastructure/code convergence, default preview safety, guarded opt-in dry-run, and no secret leakage across the combined stack.
+- [x] 14.1 Run the complete offline quality/generation/test/package suite from a clean checkout; verify reproducibility, infrastructure/code convergence, default preview safety, guarded opt-in dry-run, and no secret leakage across the combined stack.
 - [x] 14.2 Run only explicitly authorized live subsets when credentials are supplied, otherwise record them as not run; verify cleanup results and restricted/unverified API/CLI statuses are included in the readiness report without claiming a comprehensive live pass.
-- [ ] 14.3 Review the eight capability specifications against delivered schema, infrastructure/code lifecycles, operation inventory, CLI compatibility evidence, examples, and candidate artifacts; verify each requirement/scenario has evidence or an explicitly reported unresolved restriction before declaring implementation ready.
+- [x] 14.3 Review the eight capability specifications against delivered schema, infrastructure/code lifecycles, operation inventory, CLI compatibility evidence, examples, and candidate artifacts; verify each requirement/scenario has evidence or an explicitly reported unresolved restriction before declaring implementation ready.

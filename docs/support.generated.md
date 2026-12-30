@@ -78,7 +78,7 @@ Pinned Management API: **54 operations**; 25 read-only functions.
 - No project/provisioning keys, backend creation, local/self-hosted targets, saved login or ambient/provider-token fallback.
 - Trusted installed application tooling, not a security sandbox or full deployment rehearsal.
 - One code owner per target; external stacks/CI require coordination. Receipt deletion retains code; import and automatic data rollback are unsupported.
-- Windows native runner and Linux race/process-group tests passed locally; other native platform runs remain CI evidence, not claimed local results.
+- All five supported native targets passed offline CI run 52640802203 at f818e7e; Linux/macOS race checks passed, Windows race checks were not run. This is not live Convex verification.
 
 See [code lifecycle](code-deployment.md), [workspace boundaries](code-workspaces.md),
 [generated query API](queries.generated.md), [acceptance gates](acceptance.md),

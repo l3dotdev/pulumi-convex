@@ -17,17 +17,18 @@ The user pushed the candidate preparation commits to the configured repository.
   (90.04% locally after CI portability fixes). Generated HTTP code and test-only fixtures are excluded;
   executable tooling and entrypoints remain included. TypeScript overlay runtime
   coverage is explicitly not applicable while no production overlays exist.
-- Native Windows process/redaction/descendant tests pass. A network-disabled,
-  read-only-source Linux Go 1.27.5 container passes race tests for management,
-  code, resource, operation and configuration packages, including Unix process
-  groups. This is not a macOS or ARM runtime result.
+- Native process/redaction/descendant and complete engine tests now pass on
+  Windows amd64 and Linux/Darwin amd64/arm64 in
+  [the successful CI run](native-verification.md). Linux/macOS native race checks
+  also pass; Windows race checks remain NOT RUN. The earlier network-disabled
+  local Linux container race result remains separate evidence.
 - Pinned convex 1.52.0 raw apply/dry-run fixtures cover prod/dev/existing-preview/
   custom, and real installed-pnpm staging runs the local CLI without checkout
   writes. These are offline fixtures, not a full live deployment rehearsal.
-- Five native candidate archives and checksums were built. Only Windows amd64
-  received a local native version probe; Linux/Darwin amd64/arm64 are
-  **cross-compiled, native execution not run**.
-- Empty-PULUMI_HOME Windows fixtures use the SDK's real archive URL template,
+- All five CI candidate archives received native version probes and matching
+  platform execution. Their downloaded bytes and checksums were independently
+  compared with each artifact manifest and `SHA256SUMS`.
+- Empty-PULUMI_HOME fixtures on all five native targets use the SDK's real archive URL template,
   route only that reviewed host to loopback, launch the native executable,
   verify its version and reject a deliberately wrong checksum. A separately
   packed/offline-installed SDK also auto-acquires the plugin during a real
@@ -37,13 +38,15 @@ The user pushed the candidate preparation commits to the configured repository.
   attempt remains recorded as failed. The complete verbose rerun with the
   45-minute suite limit **passed in 2115.512 seconds (35m 15s)**, covering all
   infrastructure, credential, operation, code and public TypeScript example
-  cases. This local fixture pass does not establish clean-checkout or remaining
-  native-platform/release-host readiness.
-  Distribution-metadata changes subsequently passed a new packed-consumer
-  acquisition/preview fixture; the complete clean-checkout regression remains
-  a separate final-readiness gate.
+  cases. The later clean-checkout CI run at `f818e7e` additionally passes the
+  complete offline suite on all five native platforms, including the
+  distribution-metadata changes. Neither run establishes real release-host
+  asset availability or live Convex verification.
 - Every live acceptance subset is **NOT RUN**. Restricted team creation remains
   unconditionally guarded before any request.
+- The [requirement-by-requirement review](readiness-review.md) maps all 80
+  requirements and 152 scenarios to evidence or explicit restrictions. Real-host
+  acquisition is still a completion blocker; live behavior is not verified.
 
 The [first distribution-metadata verification run](https://github.com/l3dotdev/pulumi-convex/actions/runs/52636213771)
 at commit `f35d6c1` **failed**. Windows and both macOS jobs exposed temporary-path
@@ -57,12 +60,15 @@ The follow-up fixes canonicalize staging paths before containment checks, instal
 checksum-pinned architecture-verified Pulumi binaries in explicit CI setup, and
 derive an external consumer lock from reviewed registry resolutions plus the
 actual packed SDK's integrity. The consumer install remains frozen and offline
-with an empty metadata cache. Native rerun results are still required.
+with an empty metadata cache. The
+[successful native rerun](native-verification.md) at `f818e7e` completed on
+2026-12-30 with all five jobs passing.
 
 The matrix in `.github/workflows/offline.yml` has read-only permissions, no live
 secrets, disabled acceptance, fixed tool versions and SHA-pinned actions. CLI
 dependency download is an explicit setup step, never implicit test/provider
-installation. A matrix definition is not evidence that its native jobs passed.
+installation. The linked run, logs and downloaded artifact checksums provide
+native execution evidence; the matrix definition alone would not.
 
 ## Local candidate commands
 
@@ -130,12 +136,11 @@ Actual npm publishing/provenance authorization remains a later explicit step.
 ## Still needed before distribution
 
 1. Confirmation of the first release version and npm publishing authority.
-2. Native-platform CI and complete clean-checkout readiness evidence.
-3. Once separately authorized and ready, actual GitHub candidate assets followed
+2. Once separately authorized and ready, actual GitHub candidate assets followed
    by clean acquisition from that host. The loopback metadata/acquisition
    fixtures already pass; real hosted acquisition is **NOT RUN**.
-4. Complete passing offline/native-platform readiness evidence. Separately
-   authorized live subsets may remain NOT RUN, but may never be called passes.
+3. Separately authorized live subsets may remain NOT RUN, but may never be
+   called passes. The completed offline evidence is not live validation.
 
 An unauthenticated read of
 `https://registry.npmjs.org/@l3dev%2fpulumi-convex` on
