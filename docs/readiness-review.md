@@ -9,7 +9,8 @@ review evidence, not the current publication status.
 
 Reviewed on 2026-12-30 against implementation commit
 `f818e7e6e093ac0a0d926a5f0ec644f95b99d918`, the approved
-`openspec/changes/convex-native-provider/` proposal/design/eight delta specs, and
+`openspec/changes/archive/2026-12-30-convex-native-provider/`
+proposal/design/eight delta specs, and
 [native CI run 52640802203](native-verification.md).
 
 ## Assessment
