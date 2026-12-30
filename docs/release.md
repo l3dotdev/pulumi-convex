@@ -43,7 +43,8 @@ The user pushed the candidate preparation commits to the configured repository.
   distribution-metadata changes. Neither run establishes real release-host
   asset availability or live Convex verification.
 - [Scoped live verification](live-verification.md) subsequently passed project
-  and default-variable cases. The optional code/dry-run case **failed** when its
+  and default-variable cases and the separately authorized base-code lifecycle.
+  The optional code/dry-run case **failed** when its
   Pro-only audit observation was denied on the free account (HTTP 403); cleanup completed and the team was
   empty afterward. Other live subsets remain NOT RUN. Restricted team creation
   remains unconditionally guarded before any request.
@@ -144,8 +145,8 @@ Actual npm publishing/provenance authorization remains a later explicit step.
    by clean acquisition from that host. The loopback metadata/acquisition
    fixtures already pass; real hosted acquisition is **NOT RUN**.
 3. Explicitly decide the disposition of the Pro-only audit observation on a free
-   account; do not weaken the check or relabel the failed attempt. A separately
-   authorized base-code run can add lifecycle evidence without claiming audit
+   account; do not weaken the check or relabel the failed attempt. The separately
+   authorized base-code run adds lifecycle evidence without claiming audit
    validation. Actual live Pulumi engine/code convergence is still unverified.
    Other live subsets may remain NOT RUN, but must never be counted as passes.
 

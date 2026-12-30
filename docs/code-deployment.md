@@ -89,3 +89,7 @@ A [live code/dry-run attempt](live-verification.md) pushed and queried its first
 release, but failed at its Pro-only audit observation on a free account. Cleanup
 completed. It is not a passing full code lifecycle or complete preview-safety
 observation; later assertions were not reached.
+A separately authorized base-code run, with optional dry-run disabled, passed
+both source pushes/queries, release read, retained code after receipt deletion,
+checkout preservation and cleanup. This is native protocol/API/CLI evidence,
+not a live Pulumi engine or audit-dependent preview pass.

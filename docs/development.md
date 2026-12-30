@@ -44,8 +44,9 @@ copies its version metadata beside the compiled generated utilities.
 The bootstrap deliberately does not register fake resources.
 Project, Deployment, CustomDomain, and DefaultEnvironmentVariable have unit,
 protocol, and real-engine fixture coverage. Selected project/default-variable
-live cases passed; the audit-dependent code/dry-run attempt failed on the free
-account and cleaned up. See [scoped live results](live-verification.md).
+live cases and the separately authorized base-code lifecycle passed; the
+audit-dependent code/dry-run attempt failed on the free account and cleaned up.
+See [scoped live results](live-verification.md).
 Generated-SDK TypeScript examples cover
 infrastructure plus configuration/import previews against fixtures.
 DeployKey and PreviewDeployKey are registered with shared ownership safeguards,

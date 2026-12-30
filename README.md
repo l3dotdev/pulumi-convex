@@ -47,8 +47,9 @@ preview validation; [the code example](examples/code-deployment/README.md)
 documents unknown-key skips and safety limits. Exact CLI 1.52.0 compatibility
 fixtures cover existing prod/dev/preview/custom targets.
 [Scoped live testing](docs/live-verification.md) passed project and default-variable
-cases; a code/dry-run attempt failed at the free account's Pro-only audit check
-and cleaned up its resources. This is not a full live code or engine pass.
+and base-code cases; a separate code/dry-run attempt failed at the free account's
+Pro-only audit check and cleaned up its resources. These are scoped live
+protocol/API/CLI results, not a live engine or complete preview-safety pass.
 The generated SDK has strict consumer/Vitest tests and passed an
 isolated offline pnpm tarball install. Native plugin distribution and final
 release checks remain pending. Do not publish.

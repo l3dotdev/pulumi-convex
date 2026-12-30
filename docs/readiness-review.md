@@ -20,8 +20,8 @@ code exists but all nine acceptance cases per job skipped: **0 live passes**.
 No archive, release, tag, push, publication, or live mutation is authorized here.
 
 Later, separately authorized [live runs](live-verification.md) passed project and
-default-variable cases and failed the audit-dependent code/dry-run case with
-completed cleanup. Those later results do not retroactively change the offline
+default-variable and separately authorized base-code cases, and failed the
+audit-dependent code/dry-run case with completed cleanup. Those later results do not retroactively change the offline
 CI evidence or constitute live Pulumi engine verification.
 
 ### Outstanding issues
