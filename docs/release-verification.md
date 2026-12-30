@@ -5,14 +5,20 @@
 - [GitHub v1.0.0](https://github.com/l3dotdev/pulumi-convex/releases/tag/v1.0.0):
   **published**, with five native archives, the reviewed SDK tarball, MIT license,
   checksums and release manifest (nine assets).
-- `@l3dev/pulumi-convex@1.0.0` on npm: **not published**. The publish attempt at
-  2026-12-30 14:25 UTC stopped with `EOTP` (account two-factor authentication).
-  A subsequent public version lookup returned HTTP 404. No OTP, token or
-  authentication link is recorded here.
-- The post-publication registry-consumer test is **NOT RUN** until npm publication
-  succeeds. Hosted acquisition from the reviewed packed SDK has already passed.
-- OpenSpec implementation progress is **83/83**, including task 13.4. Completion
-  of implementation tasks is not a claim that npm publication has succeeded.
+- [@l3dev/pulumi-convex@1.0.0](https://www.npmjs.com/package/@l3dev/pulumi-convex):
+  **published** by the user at **2026-12-30 14:31:18 UTC**, with `latest` pointing
+  to `1.0.0`. Public registry metadata and the downloaded tarball match the
+  reviewed release payload exactly.
+- The post-publication registry-consumer and uncached Windows x64 hosted-plugin
+  acquisition/engine-preview checks **passed** at 14:32 UTC, with no Go,
+  download overrides, backend requests or live Convex calls.
+- OpenSpec implementation progress is **83/83**, including task 13.4.
+
+The earlier agent publish attempt at 14:25 UTC stopped with `EOTP`, and the
+subsequent version lookup returned HTTP 404. That failed attempt remains a
+separate historical observation; the user then completed publication through
+the normal interactive authentication flow. No OTP, token or authentication link
+is recorded here.
 
 ## Source and native verification
 
@@ -42,14 +48,14 @@ checks were local, not a rerun of the five-platform matrix.
 
 ## Published payloads
 
-| Payload                                       |    Bytes | SHA-256                                                            |
-| --------------------------------------------- | -------: | ------------------------------------------------------------------ |
-| Windows amd64                                 | 14315567 | `85d395f12a96d83fcbf515334fd49c1d65ecf706622d76edf597f02b33cef1c1` |
-| Linux amd64                                   | 14181728 | `6d1f032b3045dd426f881562d68df61663008598d32ea190ec33fd95dcd8a7a5` |
-| Linux arm64                                   | 12787571 | `ec8dedc4f9be08199d613f99a774a4ae7ea7cb6fae043e279a4fa7345d467224` |
-| Darwin amd64                                  | 14458549 | `5938caa8e38e08d26919df10023c558f386c0dd4d06f7604a137a8cf800b693f` |
-| Darwin arm64                                  | 13404518 | `c618f2cee680ce6b43595d363ee0ee0f8959e6d0f609362502c5d94b48769eb0` |
-| SDK tarball (GitHub asset; npm still pending) |    65334 | `b55a432fe3e29ea65ad1e76637ea152b6bd32ebfccacd4c4a8908866b9560d9a` |
+| Payload                      |    Bytes | SHA-256                                                            |
+| ---------------------------- | -------: | ------------------------------------------------------------------ |
+| Windows amd64                | 14315567 | `85d395f12a96d83fcbf515334fd49c1d65ecf706622d76edf597f02b33cef1c1` |
+| Linux amd64                  | 14181728 | `6d1f032b3045dd426f881562d68df61663008598d32ea190ec33fd95dcd8a7a5` |
+| Linux arm64                  | 12787571 | `ec8dedc4f9be08199d613f99a774a4ae7ea7cb6fae043e279a4fa7345d467224` |
+| Darwin amd64                 | 14458549 | `5938caa8e38e08d26919df10023c558f386c0dd4d06f7604a137a8cf800b693f` |
+| Darwin arm64                 | 13404518 | `c618f2cee680ce6b43595d363ee0ee0f8959e6d0f609362502c5d94b48769eb0` |
+| SDK tarball (GitHub and npm) |    65334 | `b55a432fe3e29ea65ad1e76637ea152b6bd32ebfccacd4c4a8908866b9560d9a` |
 
 Native names are `pulumi-resource-convex-v1.0.0-<target>.tar.gz`; the SDK is
 `l3dev-pulumi-convex-1.0.0.tgz`. Public `SHA256SUMS` and `release-manifest.json`
@@ -82,20 +88,32 @@ native execution. Their native execution evidence is the passing CI run above.
 Metadata-only local reports are retained under ignored
 `.acceptance/release-v1.0.0-hosted/`; temporary consumer/plugin homes were removed.
 
-## Complete npm publication
+## Published npm consumer verification
 
-From an authenticated interactive terminal at the repository root, publish the
-already reviewed tarball and complete npm's normal two-factor prompt:
+The post-publication test ran between **2026-12-30 14:31:57 and 14:32:15 UTC**.
+The registry name, version, `latest` tag and integrity were independently confirmed
+at 14:32:39 UTC:
 
-```sh
-npm publish dist/release-v1.0.0/l3dev-pulumi-convex-1.0.0.tgz --access public --registry=https://registry.npmjs.org
-```
+- Package: `@l3dev/pulumi-convex`, version `1.0.0`, `latest: 1.0.0`.
+- Registry SHA-512 integrity:
+  `sha512-SU23VZiMa5FekPOmGE6h6AmooGphZ0jiahE5vcC469FiCKQaq57Ql2tx0oPRtivl5Gx12DE7Nr2vOpkrtnIW1w==`.
+- Registry SHA-1 shasum: `a4964882e5bc438a1881e048c5549e1020acb632`.
+- The public registry tarball was downloaded and byte-compared against the
+  reviewed 65,334-byte release tarball, then installed into a fresh external
+  consumer. Only dependency installation reused the previously locked offline
+  pnpm store; there was no workspace SDK link or preinstalled provider.
+- The installed package contained the canonical MIT license. Its metadata
+  automatically acquired version 1.0.0 from GitHub using an empty plugin home,
+  with no Go executable or URL overrides in the child environment.
+- A real Pulumi preview using a local file backend completed successfully.
+  The acquired Windows executable matched the CI-built binary and returned
+  version 1.0.0. There were zero backend requests and no live Convex calls.
+- Temporary consumer/plugin homes were removed. Metadata-only reports
+  `registry-acquisition.json` and `npm-published.json` are retained under the
+  ignored evidence directory above, separately from the earlier EOTP attempt.
 
-Do not send an OTP/token to the assistant or store it in a file. Before retrying
-after an ambiguous outcome, read registry state; never blindly republish.
-After publication, verify registry identity/dist-tag/integrity against this
-tarball, install the actual registry payload into a fresh consumer, and rerun
-uncached hosted acquisition/preview.
+Do not republish or overwrite version 1.0.0. Future changes need a new version and
+their own release checks.
 
 The known [live verification limitations](live-verification.md) remain unchanged:
 the Pro-only audit-dependent attempt failed, live Pulumi-engine convergence is

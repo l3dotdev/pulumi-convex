@@ -1,7 +1,7 @@
 # Release runbook
 
-**GitHub v1.0.0 is published; npm publication is blocked on account 2FA.**
-The TypeScript package is **@l3dev/pulumi-convex@1.0.0**.
+**GitHub v1.0.0 and @l3dev/pulumi-convex@1.0.0 are published and verified.**
+The npm `latest` tag points to `1.0.0`.
 See the [distribution verification record](release-verification.md) for exact
 source revisions, downloaded checksums, hosted-acquisition results and npm status.
 No additional live Convex mutation or paid-plan upgrade is authorized by this
@@ -32,10 +32,11 @@ code, embedded assets, dependencies or native build scripts.
 - Public GitHub downloads and uncached Windows x64 automatic SDK acquisition,
   safe engine preview, version/binary verification and wrong-checksum rejection
   passed without Go or download overrides. Task 13.4 is complete.
-- npm authentication and scope ownership were verified, but the actual publish
-  stopped with `EOTP`. A subsequent registry read confirmed version 1.0.0 absent.
-  The user must complete interactive npm authentication/publication before the
-  registry-consumer check can run.
+- The agent's initial npm publication stopped with `EOTP`. The user subsequently
+  completed publication interactively. Public registry identity, `latest` tag and
+  tarball integrity now match the reviewed release; the registry-downloaded
+  package passed a fresh external install and uncached Windows hosted-plugin
+  acquisition/engine preview with no Go or backend requests.
 
 Future runtime changes require fresh native verification. Any approved
 documentation/packaging-only exception must retain its own checks and truthful
@@ -178,7 +179,10 @@ cannot create a tag, GitHub release, npm publication or provenance attestation.
 Its metadata must not be described as npm provenance or a signed attestation.
 The initial manual publication does not promise either.
 
-## Publication order
+## Publication order (completed for v1.0.0)
+
+This records the process used for v1.0.0. Do not rerun its publish command:
+the version already exists. Future releases must select a new version.
 
 1. Select the source revisions, including the license packaging fix. Require
    successful native verification and document any explicitly approved

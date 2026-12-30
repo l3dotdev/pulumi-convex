@@ -1,8 +1,9 @@
 # Native provider requirement review
 
 **Later distribution update:** task 13.4 has passed against the actual GitHub
-release host; all 83 implementation tasks are complete. npm publication is
-separately blocked on account 2FA. See [distribution verification](release-verification.md).
+release host; all 83 implementation tasks are complete. GitHub v1.0.0 and npm
+version 1.0.0 are published, and the registry-consumer/hosted-acquisition check
+passed. See [distribution verification](release-verification.md).
 The original assessment and outstanding issues below are retained as historical
 review evidence, not the current publication status.
 
