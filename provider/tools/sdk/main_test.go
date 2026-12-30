@@ -28,6 +28,7 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 		Version      string            `json:"version"`
 		Main         string            `json:"main"`
 		Types        string            `json:"types"`
+		Files        []string          `json:"files"`
 		Dependencies map[string]string `json:"dependencies"`
 		Pulumi       struct {
 			Name, Version, Server string
@@ -39,6 +40,7 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 	}
 	if manifest.Name != "@l3dev/pulumi-convex" || manifest.Version != "1.0.0" ||
 		manifest.Main != "bin/index.js" || manifest.Types != "bin/index.d.ts" || manifest.Pulumi.Name != "convex" ||
+		!reflect.DeepEqual(manifest.Files, []string{"bin", "README.md", "LICENSE"}) ||
 		manifest.Pulumi.Version != manifest.Version || !manifest.Pulumi.Resource || len(manifest.Dependencies) != 1 ||
 		manifest.Dependencies["@pulumi/pulumi"] == "" ||
 		manifest.Pulumi.Server != "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}" {
@@ -75,6 +77,60 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 	}
 	if _, err := generate([]byte("invalid JSON")); err == nil {
 		t.Fatal("invalid schema accepted")
+	}
+}
+
+func TestSDKLicenseMatchesRepositoryAndCheckNeverRepairsIt(t *testing.T) {
+	t.Parallel()
+	output := t.TempDir()
+	if err := run("../../schema.json", output, false); err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := os.ReadFile("../../../LICENSE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	license := filepath.Join(output, "LICENSE")
+	if actual, err := os.ReadFile(license); err != nil || !bytes.Equal(actual, canonical) {
+		t.Fatal("SDK license differs from canonical repository license", err)
+	}
+	if err := os.Remove(license); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("../../schema.json", output, true); err == nil {
+		t.Fatal("SDK check accepted a missing license")
+	}
+	if _, err := os.Stat(license); !os.IsNotExist(err) {
+		t.Fatal("read-only check repaired a missing license", err)
+	}
+	if err := os.WriteFile(license, []byte("stale license"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("../../schema.json", output, true); err == nil {
+		t.Fatal("SDK check accepted a stale license")
+	}
+	if actual, err := os.ReadFile(license); err != nil || string(actual) != "stale license" {
+		t.Fatal("read-only check overwrote a stale license", err)
+	}
+	// A missing canonical license must fail before any generated file is written.
+	root := t.TempDir()
+	input := filepath.Join(root, "provider", "schema.json")
+	data, err := os.ReadFile("../../schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(input), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(input, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	empty := t.TempDir()
+	if err := run(input, empty, false); err == nil {
+		t.Fatal("SDK generation accepted a missing repository license")
+	}
+	if entries, err := os.ReadDir(empty); err != nil || len(entries) != 0 {
+		t.Fatal("missing repository license left partially generated SDK files", err)
 	}
 }
 

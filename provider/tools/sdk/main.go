@@ -65,7 +65,7 @@ func generate(data []byte) (map[string][]byte, error) {
 		return nil, err
 	}
 	manifest["main"], manifest["types"] = "bin/index.js", "bin/index.d.ts"
-	manifest["files"] = []string{"bin", "README.md"}
+	manifest["files"] = []string{"bin", "README.md", "LICENSE"}
 	manifest["publishConfig"] = map[string]string{"access": "public"}
 	files["package.json"], err = json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
@@ -84,6 +84,12 @@ func run(input, output string, check bool) error {
 	if err != nil {
 		return err
 	}
+	// The repository license is canonical; ship the exact same text with npm.
+	license, err := os.ReadFile(filepath.Join(filepath.Dir(input), "..", "LICENSE"))
+	if err != nil {
+		return err
+	}
+	files["LICENSE"] = license
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)

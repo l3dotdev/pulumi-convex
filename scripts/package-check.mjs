@@ -82,6 +82,10 @@ try {
     run(tar, ["-xOzf", archive, "package/package.json"], temporary),
   );
   validatePackedSDK(manifest, files);
+  const license = run(tar, ["-xOzf", archive, "package/LICENSE"], temporary);
+  if (license !== readFileSync(join(root, "LICENSE"), "utf8")) {
+    throw new Error("Packed SDK license differs from the repository license");
+  }
   const consumer = consumerLock(
     readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
     basename(archive),

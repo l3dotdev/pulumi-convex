@@ -33,11 +33,12 @@ Local preparation on 2026-12-30:
 - A fresh registry lookup returned HTTP 404 for the package. No GitHub release
   exists yet. Recheck immediately before publication to avoid version collisions.
 
-**Packaging issue to resolve:** the root package, schema and SDK declare MIT,
-but there is no `LICENSE` file in the source tree or packed SDK. Confirm the
-copyright attribution, add the matching license text, ensure the SDK ships it,
-and rerun packaging checks before publication. The current 219-file tarball is a
-candidate, not the final publishable payload.
+**License packaging follow-up:** the user confirmed adding the declared MIT
+license with `Copyright (c) 2026 l3dotdev`. The root `LICENSE` is canonical;
+SDK generation copies it into `sdk/nodejs/LICENSE`. Generation checks reject a
+missing or stale copy, and package checks require the exact canonical text in the
+tarball. Rebuild/repack the final clean revision: the earlier 219-file tarball
+predates this fix and must not be published.
 
 Any subsequent change to the selected release revision requires rebuilding and
 repacking from that clean revision and obtaining matching verification. Never
@@ -183,15 +184,16 @@ The initial manual publication does not promise either.
 
 ## Publication order
 
-1. Resolve the license-file packaging issue and select the final clean source
-   revision. Require successful five-platform verification for that revision,
+1. Select the final clean source revision, including the license packaging fix.
+   Require successful five-platform verification for that revision,
    then build/collect the matching archives and SDK tarball. Review manifests,
    byte counts, checksums, native probes and packed contents; preserve evidence.
 2. Recheck npm identity/scope rights, registry version availability, GitHub
    permissions and absence of an existing `v1.0.0` tag/release. Keep any npm
    2FA prompt interactive; never save a one-time code or token in source.
 3. Create the GitHub `v1.0.0` tag/release targeting the selected commit and upload
-   the five platform archives plus `SHA256SUMS`. Use the reviewed
+   the five platform archives plus `SHA256SUMS` and the canonical `LICENSE`.
+   Use the reviewed
    [release notes](release-notes-v1.0.0.md). Do not upload live credentials,
    acceptance directories or whole CI evidence bundles.
 4. Download the actual hosted archives and compare them against the reviewed

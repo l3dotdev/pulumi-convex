@@ -6,6 +6,7 @@ export function validatePackedSDK(manifest, files) {
   const distribution = releaseInputs(root);
   if (
     manifest.name !== "@l3dev/pulumi-convex" ||
+    manifest.license !== "MIT" ||
     manifest.version !== manifest.pulumi?.version ||
     manifest.pulumi?.name !== "convex" ||
     manifest.pulumi?.resource !== true ||
@@ -33,6 +34,7 @@ export function validatePackedSDK(manifest, files) {
   for (const file of [
     "package/package.json",
     "package/README.md",
+    "package/LICENSE",
     "package/bin/package.json",
     "package/bin/index.js",
     "package/bin/index.d.ts",

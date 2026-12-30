@@ -4,6 +4,7 @@ import { validatePackedSDK } from "./package-policy.mjs";
 
 const manifest = {
   name: "@l3dev/pulumi-convex",
+  license: "MIT",
   version: "1.0.0",
   pulumi: {
     name: "convex",
@@ -20,6 +21,7 @@ const manifest = {
 const files = [
   "package/package.json",
   "package/README.md",
+  "package/LICENSE",
   "package/bin/package.json",
   "package/bin/index.js",
   "package/bin/index.d.ts",
@@ -43,6 +45,10 @@ test("packed SDK policy rejects missing artifacts, version drift and runtime CLI
   }
   assert.throws(
     () => validatePackedSDK({ ...manifest, version: "2.0.0" }, files),
+    /metadata/,
+  );
+  assert.throws(
+    () => validatePackedSDK({ ...manifest, license: undefined }, files),
     /metadata/,
   );
   for (const dependencies of [
