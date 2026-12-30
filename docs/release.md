@@ -1,52 +1,48 @@
 # Release runbook
 
-The planned first release is **v1.0.0**, with the TypeScript package
-**@l3dev/pulumi-convex@1.0.0** and native plugins hosted on GitHub Releases.
-The user has authorized release work, but publication is gated on the checks
-below. Preparation and dry-runs do not mean anything has been published.
+**GitHub v1.0.0 is published; npm publication is blocked on account 2FA.**
+The TypeScript package is **@l3dev/pulumi-convex@1.0.0**.
+See the [distribution verification record](release-verification.md) for exact
+source revisions, downloaded checksums, hosted-acquisition results and npm status.
 No additional live Convex mutation or paid-plan upgrade is authorized by this
 runbook.
 
-## Final candidate
+## Selected release artifacts
 
-The latest implementation candidate is
-`256245e5234c15f5f1acd7f1434a33d1f43d0170`, including the publication-ready
-READMEs and `convex.json` functions-directory fix.
+The native provider, including the `convex.json` functions-directory fix, passed
 [Offline verification 52761501930](https://github.com/l3dotdev/pulumi-convex/actions/runs/52761501930)
-was running when this release preparation began. Require a completed successful
-five-platform result; the earlier passing run does not verify this revision.
+on all five native platforms at `256245e5234c15f5f1acd7f1434a33d1f43d0170`.
+The user explicitly accepted that verification for the later documentation and
+license-packaging changes; those changes do not alter native provider runtime
+code, embedded assets, dependencies or native build scripts.
 
-Local preparation on 2026-12-30:
+- The GitHub tag and SDK source are
+  `92b48802bdec8e0e7de26d8e013c1caf379fd1ca`.
+- The five native archives were copied unchanged from the passing CI artifacts,
+  with verified source identity, native probes, byte counts and checksums.
+  Local cross-compiled archives were **not** substituted: some differ from the
+  native-built CI bytes.
+- The exact SDK tarball contains 220 files, including the canonical MIT license.
+  Its generation, tests, quality, coverage, external consumer and packaging
+  checks passed locally. This is not a claim that the later SDK packaging ran
+  in the earlier CI matrix.
+- Release files are assembled under ignored `dist/release-v1.0.0/`, with
+  `release-manifest.json` documenting both source revisions and `SHA256SUMS`
+  covering the published assets. Do not publish the older 219-file tarball.
+- Public GitHub downloads and uncached Windows x64 automatic SDK acquisition,
+  safe engine preview, version/binary verification and wrong-checksum rejection
+  passed without Go or download overrides. Task 13.4 is complete.
+- npm authentication and scope ownership were verified, but the actual publish
+  stopped with `EOTP`. A subsequent registry read confirmed version 1.0.0 absent.
+  The user must complete interactive npm authentication/publication before the
+  registry-consumer check can run.
 
-- Built all five native archives from that clean commit and packed the SDK into
-  ignored `dist/candidate-v1.0.0/`. Byte counts and SHA-256 checksums match
-  `artifacts.json` and `SHA256SUMS`.
-- The local Windows binary's version probe passed. Other local outputs were
-  cross-compiled, not natively executed; obtain their native evidence from CI.
-- Empty-plugin-home explicit acquisition, wrong-checksum rejection, and packed-SDK
-  automatic acquisition/engine preview passed on Windows without Go in the child
-  PATH. These still use loopback download fixtures, not GitHub-hosted assets.
-- `npm publish <packed-sdk> --dry-run --access public` passed for the exact
-  candidate tarball. This validates packaging, not a real publication or 2FA.
-- npm authentication returned `l3dotdev`; `npm org ls l3dev --json` reports that
-  account as an owner. GitHub reports repository administration/push permissions.
-- A fresh registry lookup returned HTTP 404 for the package. No GitHub release
-  exists yet. Recheck immediately before publication to avoid version collisions.
+Future runtime changes require fresh native verification. Any approved
+documentation/packaging-only exception must retain its own checks and truthful
+source attribution; do not relabel an earlier CI result as execution of a later
+revision.
 
-**License packaging follow-up:** the user confirmed adding the declared MIT
-license with `Copyright (c) 2026 l3dotdev`. The root `LICENSE` is canonical;
-SDK generation copies it into `sdk/nodejs/LICENSE`. Generation checks reject a
-missing or stale copy, and package checks require the exact canonical text in the
-tarball. Rebuild/repack the final clean revision: the earlier 219-file tarball
-predates this fix and must not be published.
-
-Any subsequent change to the selected release revision requires rebuilding and
-repacking from that clean revision and obtaining matching verification. Never
-tag a later commit while publishing artifacts whose manifest names an older one.
-The [prepared release notes](release-notes-v1.0.0.md) describe the intended release
-without claiming pending verification has passed.
-
-## Current evidence
+## Earlier verification evidence
 
 - Pinned API/client/schema/SDK and API documentation compare deterministically.
 - All 54 management operations have registered public mappings, explicit
@@ -56,7 +52,7 @@ without claiming pending verification has passed.
   external offline pnpm tarball install with runtime/declaration/plugin-metadata
   checks. It installs neither an application CLI nor a Go toolchain.
 - Handwritten Go aggregate statement coverage passes the unchanged **90%** gate
-  (90.07% locally after the functions-directory fix). Generated HTTP code and test-only fixtures are excluded;
+  (90.09% locally after the license packaging follow-up). Generated HTTP code and test-only fixtures are excluded;
   executable tooling and entrypoints remain included. TypeScript overlay runtime
   coverage is explicitly not applicable while no production overlays exist.
 - Native process/redaction/descendant and complete engine tests passed at
@@ -93,7 +89,7 @@ without claiming pending verification has passed.
 - The [requirement-by-requirement review](readiness-review.md) maps all 80
   requirements and the original 152 scenarios, with an addendum for the four
   functions-directory scenarios (156 total), to evidence or explicit restrictions. Real-host
-  acquisition is still a completion blocker; live coverage is partial and the
+  acquisition is now recorded separately above; live coverage remains partial and the
   audit-dependent code case has not passed.
 
 The [first distribution-metadata verification run](https://github.com/l3dotdev/pulumi-convex/actions/runs/52636213771)
@@ -184,15 +180,17 @@ The initial manual publication does not promise either.
 
 ## Publication order
 
-1. Select the final clean source revision, including the license packaging fix.
-   Require successful five-platform verification for that revision,
-   then build/collect the matching archives and SDK tarball. Review manifests,
+1. Select the source revisions, including the license packaging fix. Require
+   successful native verification and document any explicitly approved
+   documentation/packaging-only follow-up, as above. Collect the verified native
+   archives and reviewed SDK tarball. Review manifests,
    byte counts, checksums, native probes and packed contents; preserve evidence.
 2. Recheck npm identity/scope rights, registry version availability, GitHub
    permissions and absence of an existing `v1.0.0` tag/release. Keep any npm
    2FA prompt interactive; never save a one-time code or token in source.
 3. Create the GitHub `v1.0.0` tag/release targeting the selected commit and upload
-   the five platform archives plus `SHA256SUMS` and the canonical `LICENSE`.
+   the five platform archives, exact SDK tarball, `SHA256SUMS`, canonical `LICENSE`
+   and source-attributed release manifest.
    Use the reviewed
    [release notes](release-notes-v1.0.0.md). Do not upload live credentials,
    acceptance directories or whole CI evidence bundles.
@@ -207,7 +205,7 @@ The initial manual publication does not promise either.
    not a freshly repacked working directory:
 
    ```sh
-   npm publish dist/candidate-v1.0.0/l3dev-pulumi-convex-1.0.0.tgz --access public --registry=https://registry.npmjs.org
+   npm publish dist/release-v1.0.0/l3dev-pulumi-convex-1.0.0.tgz --access public --registry=https://registry.npmjs.org
    ```
 
 6. Check registry name/version/dist-tag/integrity and installation of the actual

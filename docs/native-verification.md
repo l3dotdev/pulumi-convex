@@ -1,5 +1,9 @@
 # Native offline verification evidence
 
+The newer five-platform run at `256245e` and the published GitHub v1.0.0 assets
+are recorded in [distribution verification](release-verification.md). The run,
+checksums and unresolved items below are the preserved earlier `f818e7e` baseline.
+
 ## Verified run
 
 [Offline verification 52640802203](https://github.com/l3dotdev/pulumi-convex/actions/runs/52640802203)

@@ -1,5 +1,9 @@
 # Pulumi Convex v1.0.0
 
+**Distribution status:** native provider downloads are available on GitHub.
+npm publication is pending; the account's interactive two-factor step has not
+been completed.
+
 Manage Convex infrastructure and deploy backend code from a TypeScript Pulumi
 project.
 
