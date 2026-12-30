@@ -42,11 +42,15 @@ The user pushed the candidate preparation commits to the configured repository.
   complete offline suite on all five native platforms, including the
   distribution-metadata changes. Neither run establishes real release-host
   asset availability or live Convex verification.
-- Every live acceptance subset is **NOT RUN**. Restricted team creation remains
-  unconditionally guarded before any request.
+- [Scoped live verification](live-verification.md) subsequently passed project
+  and default-variable cases. The optional code/dry-run case **failed** when its
+  Pro-only audit observation was denied on the free account (HTTP 403); cleanup completed and the team was
+  empty afterward. Other live subsets remain NOT RUN. Restricted team creation
+  remains unconditionally guarded before any request.
 - The [requirement-by-requirement review](readiness-review.md) maps all 80
   requirements and 152 scenarios to evidence or explicit restrictions. Real-host
-  acquisition is still a completion blocker; live behavior is not verified.
+  acquisition is still a completion blocker; live coverage is partial and the
+  audit-dependent code case has not passed.
 
 The [first distribution-metadata verification run](https://github.com/l3dotdev/pulumi-convex/actions/runs/52636213771)
 at commit `f35d6c1` **failed**. Windows and both macOS jobs exposed temporary-path
@@ -139,8 +143,11 @@ Actual npm publishing/provenance authorization remains a later explicit step.
 2. Once separately authorized and ready, actual GitHub candidate assets followed
    by clean acquisition from that host. The loopback metadata/acquisition
    fixtures already pass; real hosted acquisition is **NOT RUN**.
-3. Separately authorized live subsets may remain NOT RUN, but may never be
-   called passes. The completed offline evidence is not live validation.
+3. Explicitly decide the disposition of the Pro-only audit observation on a free
+   account; do not weaken the check or relabel the failed attempt. A separately
+   authorized base-code run can add lifecycle evidence without claiming audit
+   validation. Actual live Pulumi engine/code convergence is still unverified.
+   Other live subsets may remain NOT RUN, but must never be counted as passes.
 
 An unauthenticated read of
 `https://registry.npmjs.org/@l3dev%2fpulumi-convex` on

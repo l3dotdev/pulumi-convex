@@ -68,6 +68,12 @@ unique names; the harness does not claim exactly-once remote effects.
 
 ## Current cases and evidence
 
+The [2026-12-30 scoped live results](live-verification.md) record passing project
+and default-variable cases and a **failed** optional code/dry-run attempt at its
+audit observation (HTTP 403), with successful run-owned cleanup. Those tests use
+the real provider protocol/API/CLI, not a live Pulumi engine stack. All broader
+subsets remain unrun; no comprehensive live pass is claimed.
+
 The ordinary Project case exercises the native resource's create, read/import,
 metadata update, convergence, and delete with immediate identity recording.
 Project deletion can cascade to unmanaged deployments, so the test creates a
@@ -144,7 +150,7 @@ reassigns, detaches, invites, or removes members. Offline protocol/engine cases
 provide the rejection and uncertain-update evidence without modifying live
 memberships. See [custom-role semantics](custom-roles.md).
 
-## Code case (present, not live-run)
+## Code case (live attempt failed at audit observation)
 
 The code case creates only journaled run-owned project/backend/key identities.
 It copies the separately installed `examples/code-workspace`, deploys a tiny
@@ -160,8 +166,11 @@ rather than claiming safety. These are observational checks, not proof of
 every possible backend side effect; the exact CLI compatibility fixtures remain
 required. Values stay in memory and never enter journals or diagnostic output.
 
-No code acceptance has been authorized or run. Disabled tagged execution reports
-**NOT RUN** before creating a client or remote identity.
+One authorized code/dry-run attempt reached its audit read, was denied, and
+failed with completed cleanup; see the scoped live report. Its initial push and
+partial dry-run checks are not a complete passing code acceptance result.
+Disabled tagged execution still reports **NOT RUN** before creating a client or
+remote identity.
 
 ## Manual CI and evidence
 

@@ -85,4 +85,7 @@ are serialized, while other stacks/CI jobs require external coordination.
 Reapplying an old revision is another deployment, **not** data, schema-transition,
 index or integration rollback. Application evaluation is trusted code, not a
 security sandbox. Abrupt host termination may leave private temporary files.
-No live code acceptance has been run.
+A [live code/dry-run attempt](live-verification.md) pushed and queried its first
+release, but failed at its Pro-only audit observation on a free account. Cleanup
+completed. It is not a passing full code lifecycle or complete preview-safety
+observation; later assertions were not reached.

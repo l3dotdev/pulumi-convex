@@ -43,8 +43,10 @@ It also compiles the current Node.js SDK into ignored `sdk/nodejs/bin/` and
 copies its version metadata beside the compiled generated utilities.
 The bootstrap deliberately does not register fake resources.
 Project, Deployment, CustomDomain, and DefaultEnvironmentVariable have unit,
-protocol, and real-engine fixture coverage. Gated acceptance cases are present
-but have not been live-run. Generated-SDK TypeScript examples cover
+protocol, and real-engine fixture coverage. Selected project/default-variable
+live cases passed; the audit-dependent code/dry-run attempt failed on the free
+account and cleaned up. See [scoped live results](live-verification.md).
+Generated-SDK TypeScript examples cover
 infrastructure plus configuration/import previews against fixtures.
 DeployKey and PreviewDeployKey are registered with shared ownership safeguards,
 unit/protocol fixtures, secret outputs, and lifecycle/expiration/rotation/import
