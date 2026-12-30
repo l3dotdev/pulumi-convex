@@ -68,7 +68,7 @@ Provider-computed non-secret source/config/lock/CLI fingerprint. Check recompute
 
 ### `sources`
 
-Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes.
+Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Omitted/empty includes tracks the literal functions directory from the app's convex.json (default convex/; without config, react-scripts apps use src/convex/). Explicit includes overrides that default. Required manifests/config/locks always tracked; env/generated/cache/dependency bytes excluded from public source hashes.
 
 ### `timeoutSeconds`
 
@@ -180,7 +180,7 @@ Provider-computed non-secret source/config/lock/CLI fingerprint. Check recompute
 
 ### `sources`
 
-Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes.
+Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Omitted/empty includes tracks the literal functions directory from the app's convex.json (default convex/; without config, react-scripts apps use src/convex/). Explicit includes overrides that default. Required manifests/config/locks always tracked; env/generated/cache/dependency bytes excluded from public source hashes.
 
 ### `timeoutSeconds`
 

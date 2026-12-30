@@ -145,6 +145,42 @@ func TestCodeProtocolSourcePushNoOpRotationHistoricalReadAndRetainedCode(t *test
 	}
 }
 
+func TestCodeProtocolCustomFunctionsDirectoryChangesTriggerUpdate(t *testing.T) {
+	fixture, service, root := codeFixture(t)
+	if err := os.MkdirAll(filepath.Join(root, "src", "backend"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "convex.json"), []byte(`{"functions":"src/backend/"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	function := filepath.Join(root, "src", "backend", "query.ts")
+	if err := os.WriteFile(function, []byte("first custom source"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	server := codeServer(t, fixture, false)
+	inputs := checkCode(t, server, codeInputs(root))
+	created, err := server.Create(p.CreateRequest{Urn: codeURN, Properties: inputs})
+	if err != nil || service.pushes.Load() != 1 {
+		t.Fatal("custom functions create failed", err)
+	}
+	if err := os.WriteFile(function, []byte("second custom source"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	changed := checkCode(t, server, codeInputs(root))
+	diff, err := server.Diff(p.DiffRequest{Urn: codeURN, ID: created.ID, State: created.Properties, Inputs: changed, OldInputs: inputs})
+	if err != nil || !diff.HasChanges {
+		t.Fatal("custom functions change was invisible to the provider diff", err)
+	}
+	updated, err := server.Update(p.UpdateRequest{Urn: codeURN, ID: created.ID, State: created.Properties, Inputs: changed, OldInputs: inputs})
+	if err != nil || service.pushes.Load() != 2 || updated.Properties.Get("lastAppliedFingerprint").AsString() == created.Properties.Get("lastAppliedFingerprint").AsString() {
+		t.Fatal("custom functions change did not deploy a new release", err)
+	}
+	diff, err = server.Diff(p.DiffRequest{Urn: codeURN, ID: created.ID, State: updated.Properties, Inputs: changed, OldInputs: changed})
+	if err != nil || diff.HasChanges {
+		t.Fatal("custom functions release did not converge", err)
+	}
+}
+
 func TestCodeProtocolPreviewOptInUnknownSkipsAndSnapshotMismatch(t *testing.T) {
 	fixture, service, root := codeFixture(t)
 	server := codeServer(t, fixture, false)

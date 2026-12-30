@@ -51,9 +51,24 @@ acknowledgments map only to their specific flags.
 
 ## Declared sources and fingerprints
 
-Application-relative `includes` defaults to `convex/**`; `excludes` uses the same
-base. Supported slash-separated patterns are `*`, `**`, `?` (not braces or
-character classes). Literal `additionalPaths` are workspace-relative files or
+When `sources.includes` is omitted or empty, the provider reads `"functions"`
+from the application's `convex.json` and tracks that directory recursively.
+For example, `{"functions":"src/backend/"}` tracks `src/backend/**` automatically,
+including its functions, schema and component configuration. The path is literal,
+relative to the application, and may start with `./` or end with `/`; it cannot
+escape the application or select an excluded path. Ancestor `convex.json` files
+do not select the application's functions directory.
+
+The default is `convex/` when `"functions"` is absent. With no `convex.json`, the
+provider matches the pinned CLI's defaults: `src/convex/` for applications
+declaring `react-scripts` in dependencies or devDependencies, otherwise `convex/`.
+Malformed config or a non-string/empty `"functions"` fails source capture without
+echoing config contents.
+
+Nonempty `sources.includes` **replaces** the automatic directory selection.
+Includes and excludes are application-relative slash-separated globs supporting
+`*`, `**`, `?` (not braces or character classes). Excludes apply to automatic
+sources too. Literal `additionalPaths` are workspace-relative files or
 directories: declare imported monorepo packages there. External paths/traversal
 are rejected. Additional roots are tracked recursively; application-relative
 excludes do not silently exclude sibling packages.
@@ -141,5 +156,6 @@ supported by these helpers.
 Offline fixtures cover local/hoisted/pnpm-linked layouts, paths with spaces,
 strict lock matching, missing/unsupported installations, runtime probes, exact
 source/config/lock/settings changes, monorepo roots, generated/secret exclusions,
+custom functions directories, config-selected staging and replan checks,
 platform-neutral ordering, source-link routing and cycles. Windows junction
 cases run without requiring privileged symlink creation.

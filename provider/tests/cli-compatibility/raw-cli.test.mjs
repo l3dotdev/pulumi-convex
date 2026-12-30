@@ -160,6 +160,7 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
   const unexpected = [];
   let activeDryRun = false;
   let expectedKey = "";
+  let functionsPath = "convex";
   let activations = 0;
   const server = createServer(async (request, response) => {
     try {
@@ -193,7 +194,7 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
         assert.equal(body.adminKey, expectedKey);
         response.end(
           JSON.stringify({
-            config: { functions: "convex/" },
+            config: { functions: functionsPath + "/" },
             moduleHashes: [],
             nodeDependencies: [],
             udfServerVersion: "1.52.0",
@@ -257,10 +258,12 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
   const endpoint = `http://127.0.0.1:${server.address().port}`;
   try {
     for (const kind of ["prod", "dev", "preview", "custom"]) {
+      // Cover the CLI's literal custom functions path in both execution modes.
+      functionsPath = kind === "prod" ? "convex" : "src/backend";
       for (const dryRun of [false, true]) {
         const directory = join(root, `${kind}-${dryRun ? "preview" : "apply"}`);
         await mkdir(join(directory, "node_modules"), { recursive: true });
-        await mkdir(join(directory, "convex", "_generated"), {
+        await mkdir(join(directory, functionsPath, "_generated"), {
           recursive: true,
         });
         await symlink(
@@ -285,7 +288,7 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
         await writeFile(
           join(directory, "convex.json"),
           JSON.stringify({
-            functions: "convex/",
+            functions: "./" + functionsPath + "/",
             authKit: {
               dev: {},
               preview: {},
@@ -294,15 +297,15 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
           }),
         );
         await writeFile(
-          join(directory, "convex", "_generated", "server.ts"),
+          join(directory, functionsPath, "_generated", "server.ts"),
           'export { queryGeneric as query } from "convex/server";\n',
         );
         await writeFile(
-          join(directory, "convex", "functions.ts"),
+          join(directory, functionsPath, "functions.ts"),
           'import { query } from "./_generated/server";\nimport { v } from "convex/values";\nexport const version = query({args:{}, returns:v.string(), handler: async () => "fixture"});\n',
         );
         await writeFile(
-          join(directory, "convex", "tsconfig.json"),
+          join(directory, functionsPath, "tsconfig.json"),
           JSON.stringify({
             compilerOptions: {
               target: "ESNext",
@@ -345,7 +348,8 @@ test("unmodified pinned CLI existing prod/dev/preview/custom pushes and dry-runs
           ),
         );
         assert.ok(
-          (await readdir(join(directory, "convex", "_generated"))).length > 0,
+          (await readdir(join(directory, functionsPath, "_generated"))).length >
+            0,
         );
       }
     }

@@ -75,11 +75,7 @@ func CaptureContext(ctx context.Context, workspace Workspace, sources Sources, s
 	if workspace.Root == "" || workspace.Application == "" || workspace.CLIVersion == "" || !within(workspace.Root, workspace.Application) {
 		return Snapshot{}, errors.New("source capture requires resolved workspace prerequisites")
 	}
-	includes := sources.Includes
-	if len(includes) == 0 {
-		includes = []string{"convex/**"}
-	}
-	includePatterns, err := compilePatterns(includes)
+	includePatterns, err := compilePatterns(sources.Includes)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -156,6 +152,45 @@ func CaptureContext(ctx context.Context, workspace Workspace, sources Sources, s
 		files[name], total = data, total+len(data)
 		return recordLink(logical, real, false)
 	}
+	// Capture configuration before selecting default sources so the functions
+	// path is derived from the same bounded, validated bytes we hash and stage.
+	// Required effective configuration is tracked even with explicit globs.
+	for cursor := workspace.Application; ; cursor = filepath.Dir(cursor) {
+		children, err := os.ReadDir(cursor)
+		if err != nil {
+			return Snapshot{}, errors.New("cannot inspect workspace configuration")
+		}
+		for _, child := range children {
+			name := child.Name()
+			required := name == "package.json" || name == "pnpm-lock.yaml" || name == "pnpm-workspace.yaml" || name == "convex.json" || (strings.HasPrefix(name, "tsconfig") && strings.HasSuffix(name, ".json"))
+			if required && !child.IsDir() {
+				logical := filepath.Join(cursor, name)
+				real, err := realPath(logical)
+				if err != nil || !within(workspace.Root, real) {
+					return Snapshot{}, errors.New("workspace configuration escapes the declared root")
+				}
+				if err := add(logical, real); err != nil {
+					return Snapshot{}, err
+				}
+			}
+		}
+		if cursor == workspace.Root {
+			break
+		}
+	}
+	functionsDirectory := ""
+	if len(sources.Includes) == 0 {
+		appRelative, err := filepath.Rel(workspace.Root, workspace.Application)
+		if err != nil {
+			return Snapshot{}, errors.New("cannot resolve application configuration path")
+		}
+		config := files[filepath.ToSlash(filepath.Join(appRelative, "convex.json"))]
+		manifest := files[filepath.ToSlash(filepath.Join(appRelative, "package.json"))]
+		functionsDirectory, err = defaultFunctionsDirectory(config, manifest)
+		if err != nil {
+			return Snapshot{}, err
+		}
+	}
 	var visit func(logical string, root root, active map[string]bool) error
 	visit = func(logical string, root root, active map[string]bool) error {
 		if err := ctx.Err(); err != nil {
@@ -209,7 +244,9 @@ func CaptureContext(ctx context.Context, workspace Workspace, sources Sources, s
 			}
 			return nil
 		}
-		if !root.app || matches(includePatterns, appName) {
+		// The CLI's functions setting is a literal directory, not a glob.
+		if !root.app || matches(includePatterns, appName) || functionsDirectory == "." ||
+			(functionsDirectory != "" && strings.HasPrefix(appName, functionsDirectory+"/")) {
 			return add(logical, real)
 		}
 		return nil
@@ -217,31 +254,6 @@ func CaptureContext(ctx context.Context, workspace Workspace, sources Sources, s
 	for _, root := range roots {
 		if err := visit(root.logical, root, map[string]bool{}); err != nil {
 			return Snapshot{}, err
-		}
-	}
-	// Required effective configuration is always tracked, even if a source glob
-	// would omit it. Ancestor manifests/tsconfigs affect monorepo resolution.
-	for cursor := workspace.Application; ; cursor = filepath.Dir(cursor) {
-		children, err := os.ReadDir(cursor)
-		if err != nil {
-			return Snapshot{}, errors.New("cannot inspect workspace configuration")
-		}
-		for _, child := range children {
-			name := child.Name()
-			required := name == "package.json" || name == "pnpm-lock.yaml" || name == "pnpm-workspace.yaml" || name == "convex.json" || (strings.HasPrefix(name, "tsconfig") && strings.HasSuffix(name, ".json"))
-			if required && !child.IsDir() {
-				logical := filepath.Join(cursor, name)
-				real, err := realPath(logical)
-				if err != nil || !within(workspace.Root, real) {
-					return Snapshot{}, errors.New("workspace configuration escapes the declared root")
-				}
-				if err := add(logical, real); err != nil {
-					return Snapshot{}, err
-				}
-			}
-		}
-		if cursor == workspace.Root {
-			break
 		}
 	}
 	result := Snapshot{Files: make([]SourceFile, 0, len(files))}
@@ -288,6 +300,43 @@ func CaptureContext(ctx context.Context, workspace Workspace, sources Sources, s
 	frame(effective)
 	result.ReleaseFingerprint = hex.EncodeToString(hash.Sum(nil))
 	return result, nil
+}
+
+// Match the pinned CLI's readProjectConfig defaults without running it. Only
+// the application's config selects sources; ancestor configs remain tracked.
+func defaultFunctionsDirectory(config, manifest []byte) (string, error) {
+	directory := "convex"
+	if config == nil {
+		var pkg packageManifest
+		if err := json.Unmarshal(manifest, &pkg); err != nil {
+			return "", errors.New("cannot parse application package.json for default functions directory")
+		}
+		_, dependency := pkg.Dependencies["react-scripts"]
+		_, devDependency := pkg.DevDependencies["react-scripts"]
+		if dependency || devDependency {
+			directory = "src/convex"
+		}
+	} else {
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(config, &fields); err != nil || fields == nil {
+			return "", errors.New("convex.json must contain a valid JSON object")
+		}
+		if value, exists := fields["functions"]; exists {
+			var configured *string
+			if err := json.Unmarshal(value, &configured); err != nil || configured == nil || *configured == "" {
+				return "", errors.New("convex.json functions must be a nonempty directory string")
+			}
+			directory = *configured
+		}
+	}
+	if strings.ContainsAny(directory, "\\:\x00") || strings.HasPrefix(directory, "/") {
+		return "", errors.New("convex.json functions must be a slash-separated application-relative directory")
+	}
+	directory = path.Clean(directory)
+	if directory == ".." || strings.HasPrefix(directory, "../") || excludedPath(directory) {
+		return "", errors.New("convex.json functions must stay inside the application and outside excluded secret/generated/dependency paths")
+	}
+	return directory, nil
 }
 
 func excludedPath(value string) bool {

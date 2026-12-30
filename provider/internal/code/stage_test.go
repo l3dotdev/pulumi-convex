@@ -9,6 +9,55 @@ import (
 	"testing"
 )
 
+func TestStageCustomFunctionsDirectoryAndConfigReplan(t *testing.T) {
+	workspace, settings := captureFixture(t)
+	config := filepath.Join(workspace.Application, "convex.json")
+	writeFixture(t, config, `{"functions":"./src/backend/"}`)
+	writeFixture(t, filepath.Join(workspace.Application, "src", "backend", "query.ts"), "custom source")
+	writeFixture(t, filepath.Join(workspace.Application, "src", "backend", "_generated", "api.ts"), "caller generated")
+	snapshot, err := Capture(workspace, Sources{}, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage, err := Stage(workspace, Sources{}, settings, snapshot.ReleaseFingerprint, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := stage.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	stagedFunction := filepath.Join(stage.Application, "src", "backend", "query.ts")
+	data, err := os.ReadFile(stagedFunction)
+	if err != nil || string(data) != "custom source" {
+		t.Fatal("custom functions were not copied into the execution workspace", err)
+	}
+	data, err = os.ReadFile(filepath.Join(stage.Application, "convex.json"))
+	if err != nil || string(data) != `{"functions":"./src/backend/"}` {
+		t.Fatal("staging changed the effective functions config", err)
+	}
+	for _, name := range []string{"convex/functions.ts", "src/backend/_generated/api.ts"} {
+		if _, err := os.Stat(filepath.Join(stage.Application, filepath.FromSlash(name))); !os.IsNotExist(err) {
+			t.Fatal("staging copied default/generated sources outside the snapshot", err)
+		}
+	}
+	writeFixture(t, stagedFunction, "isolated change")
+	unchanged, err := Capture(workspace, Sources{}, settings)
+	if err != nil || unchanged.ReleaseFingerprint != snapshot.ReleaseFingerprint {
+		t.Fatal("custom-path staging wrote into the caller checkout", err)
+	}
+	writeFixture(t, config, `{"functions":"convex/"}`)
+	parent := t.TempDir()
+	if _, err := Stage(workspace, Sources{}, settings, snapshot.ReleaseFingerprint, parent); err == nil || !strings.Contains(err.Error(), "replan") {
+		t.Fatal("functions config changed after planning without requiring a replan", err)
+	}
+	entries, err := os.ReadDir(parent)
+	if err != nil || len(entries) != 0 {
+		t.Fatal("rejected config change allocated an execution copy", err)
+	}
+}
+
 func TestStageCanonicalizesAliasedTemporaryParentAndKeepsCredentialContained(t *testing.T) {
 	workspace, settings := captureFixture(t)
 	snapshot, err := Capture(workspace, Sources{}, settings)

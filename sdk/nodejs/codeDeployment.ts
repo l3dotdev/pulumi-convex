@@ -114,7 +114,7 @@ export class CodeDeployment extends pulumi.CustomResource {
      */
     declare public readonly sourceFingerprint: pulumi.Output<string | undefined>;
     /**
-     * Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes.
+     * Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Omitted/empty includes tracks the literal functions directory from the app's convex.json (default convex/; without config, react-scripts apps use src/convex/). Explicit includes overrides that default. Required manifests/config/locks always tracked; env/generated/cache/dependency bytes excluded from public source hashes.
      */
     declare public readonly sources: pulumi.Output<outputs.Sources | undefined>;
     /**
@@ -254,7 +254,7 @@ export interface CodeDeploymentArgs {
      */
     sourceFingerprint?: pulumi.Input<string | undefined>;
     /**
-     * Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes.
+     * Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Omitted/empty includes tracks the literal functions directory from the app's convex.json (default convex/; without config, react-scripts apps use src/convex/). Explicit includes overrides that default. Required manifests/config/locks always tracked; env/generated/cache/dependency bytes excluded from public source hashes.
      */
     sources?: pulumi.Input<inputs.SourcesArgs | undefined>;
     /**

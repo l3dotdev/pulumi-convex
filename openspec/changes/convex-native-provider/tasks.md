@@ -102,6 +102,7 @@ Implement in dependency order. These tasks prepare and verify release artifacts;
 - [x] 11.10 Add pinned real-CLI compatibility cases for supported production, development, existing preview/custom targets, and dry-run integration suppression; verify exact supported versions/target combinations are reported and optional validation is not equated with every no-change preview or a full deployment rehearsal.
 - [x] 11.11 Add generated code-deployment API documentation and a checked-out workspace example showing source includes, explicit key dependencies, runtime setup, optional validation, unknown-key skips, and rollback/import/drift limits; verify example compilation and fixture previews without live credentials.
 - [x] 11.12 Add explicitly enabled code acceptance cases deploying and changing a tiny function, plus optional dry-run validation; verify function behavior, no activation/integration changes during dry-run, no checkout modification, cleanup of only run-owned infrastructure, and clear not-run reporting without authorized credentials.
+- [x] 11.13 Derive default source tracking from the application's `convex.json` functions directory and pinned CLI fallbacks; verify custom/literal paths, explicit include overrides, config/source fingerprint changes, exclusions, invalid/escaping config rejection, isolated staging/replan safety and protocol/engine convergence; regenerate source documentation and SDK metadata.
 
 ## 12. Generated TypeScript consumer SDK
 

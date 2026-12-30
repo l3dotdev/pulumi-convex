@@ -1,12 +1,140 @@
 package code
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
+
+func snapshotHasFile(snapshot Snapshot, name string) bool {
+	return slices.ContainsFunc(snapshot.Files, func(file SourceFile) bool { return file.Path == name })
+}
+
+func TestSnapshotDefaultFunctionsDirectory(t *testing.T) {
+	for _, test := range []struct {
+		name, config, manifest, directory string
+	}{
+		{name: "missing config", directory: "convex"},
+		{name: "missing functions", config: `{}`, directory: "convex"},
+		{name: "custom directory", config: `{"functions":"src/backend"}`, directory: "src/backend"},
+		{name: "relative trailing slash", config: `{"functions":"./src/backend/"}`, directory: "src/backend"},
+		{name: "literal not glob", config: `{"functions":"src/backend [v1]{raw}"}`, directory: "src/backend [v1]{raw}"},
+		{name: "application root", config: `{"functions":"./"}`, directory: "."},
+		{name: "CRA dependency without config", manifest: `{"dependencies":{"convex":"1.52.0","react-scripts":"5.0.1"}}`, directory: "src/convex"},
+		{name: "CRA devDependency without config", manifest: `{"dependencies":{"convex":"1.52.0"},"devDependencies":{"react-scripts":"5.0.1"}}`, directory: "src/convex"},
+		{name: "CRA with config uses normal default", config: `{}`, manifest: `{"dependencies":{"convex":"1.52.0","react-scripts":"5.0.1"}}`, directory: "convex"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			workspace, settings := captureFixture(t)
+			config := filepath.Join(workspace.Application, "convex.json")
+			if test.config == "" {
+				if err := os.Remove(config); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				writeFixture(t, config, test.config)
+			}
+			if test.manifest != "" {
+				writeFixture(t, filepath.Join(workspace.Application, "package.json"), test.manifest)
+			}
+			// Ancestor configuration must never select the app's functions path.
+			writeFixture(t, filepath.Join(workspace.Root, "convex.json"), `{"functions":"wrong"}`)
+			file := filepath.Join(test.directory, "nested", "query.ts")
+			writeFixture(t, filepath.Join(workspace.Application, file), "tracked")
+			other := filepath.Join(test.directory+"-other", "query.ts")
+			writeFixture(t, filepath.Join(workspace.Application, other), "untracked")
+			snapshot, err := Capture(workspace, Sources{}, settings)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !snapshotHasFile(snapshot, "apps/backend/"+filepath.ToSlash(file)) {
+				t.Fatal("configured/default functions directory was not captured")
+			}
+			if test.directory != "." && snapshotHasFile(snapshot, "apps/backend/"+filepath.ToSlash(other)) {
+				t.Fatal("functions directory matched a sibling prefix")
+			}
+		})
+	}
+}
+
+func TestSnapshotCustomFunctionsChangesExclusionsAndExplicitOverrides(t *testing.T) {
+	workspace, settings := captureFixture(t)
+	config := filepath.Join(workspace.Application, "convex.json")
+	writeFixture(t, config, `{"functions":"src/backend"}`)
+	function := filepath.Join(workspace.Application, "src", "backend", "query.ts")
+	writeFixture(t, function, "first")
+	before, err := Capture(workspace, Sources{}, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snapshotHasFile(before, "apps/backend/convex/functions.ts") {
+		t.Fatal("custom functions directory retained the hardcoded default")
+	}
+	empty, err := Capture(workspace, Sources{Includes: []string{}}, settings)
+	if err != nil || empty.ReleaseFingerprint != before.ReleaseFingerprint {
+		t.Fatal("empty includes did not retain automatic functions selection", err)
+	}
+	for _, name := range []string{"_generated/api.ts", ".env.local", ".cache/build", "dist/bundle.js"} {
+		writeFixture(t, filepath.Join(workspace.Application, "src", "backend", filepath.FromSlash(name)), "excluded")
+	}
+	writeFixture(t, filepath.Join(workspace.Application, "convex", "functions.ts"), "outside custom source")
+	stable, err := Capture(workspace, Sources{}, settings)
+	if err != nil || stable.ReleaseFingerprint != before.ReleaseFingerprint {
+		t.Fatal("excluded/generated or old default sources triggered a release", err)
+	}
+	writeFixture(t, function, "second")
+	after, err := Capture(workspace, Sources{}, settings)
+	if err != nil || before.SourceFingerprint == after.SourceFingerprint || before.ReleaseFingerprint == after.ReleaseFingerprint {
+		t.Fatal("custom functions change did not update source and release fingerprints", err)
+	}
+	explicit, err := Capture(workspace, Sources{Includes: []string{"convex/**"}}, settings)
+	if err != nil || !snapshotHasFile(explicit, "apps/backend/convex/functions.ts") ||
+		snapshotHasFile(explicit, "apps/backend/src/backend/query.ts") || !snapshotHasFile(explicit, "apps/backend/convex.json") {
+		t.Fatal("explicit includes did not replace the default while preserving required config", err)
+	}
+	excluded, err := Capture(workspace, Sources{Excludes: []string{"src/backend/query.ts"}}, settings)
+	if err != nil || snapshotHasFile(excluded, "apps/backend/src/backend/query.ts") {
+		t.Fatal("explicit excludes did not apply to the default functions directory", err)
+	}
+	writeFixture(t, config, `{"functions":"convex/"}`)
+	switched, err := Capture(workspace, Sources{}, settings)
+	if err != nil || !snapshotHasFile(switched, "apps/backend/convex/functions.ts") ||
+		snapshotHasFile(switched, "apps/backend/src/backend/query.ts") || switched.ReleaseFingerprint == after.ReleaseFingerprint {
+		t.Fatal("config path change did not switch the captured source tree", err)
+	}
+}
+
+func TestSnapshotRejectsInvalidFunctionsConfigWithoutEchoingContents(t *testing.T) {
+	for _, config := range []string{
+		`{not-json`, `null`, `[]`, `"config"`, `{"functions":null}`, `{"functions":42}`,
+		`{"functions":true}`, `{"functions":[]}`, `{"functions":{}}`, `{"functions":""}`,
+		`{"functions":"../secret-sentinel"}`, `{"functions":"src/../../secret-sentinel"}`,
+		`{"functions":"/secret-sentinel"}`, `{"functions":"C:/secret-sentinel"}`,
+		`{"functions":"src\\secret-sentinel"}`, `{"functions":"src/\u0000secret-sentinel"}`,
+		`{"functions":"node_modules/secret-sentinel"}`, `{"functions":"src/_generated"}`,
+		`{"functions":".env.secret-sentinel"}`, `{"functions":"src/dist"}`,
+	} {
+		t.Run(config, func(t *testing.T) {
+			workspace, settings := captureFixture(t)
+			writeFixture(t, filepath.Join(workspace.Application, "convex.json"), config)
+			if _, err := Capture(workspace, Sources{}, settings); err == nil || strings.Contains(err.Error(), "secret-sentinel") {
+				t.Fatal("invalid config accepted or echoed into diagnostics", err)
+			}
+		})
+	}
+	// JSON escaping must not turn glob characters into wildcard semantics.
+	config, err := json.Marshal(map[string]string{"functions": "literal*?[]{}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory, err := defaultFunctionsDirectory(config, nil)
+	if err != nil || directory != "literal*?[]{}" {
+		t.Fatal("functions directory was treated as a source glob", err)
+	}
+}
 
 func captureFixture(t *testing.T) (Workspace, ReleaseSettings) {
 	t.Helper()

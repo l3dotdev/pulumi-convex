@@ -47,10 +47,16 @@ applying; deliberately removing protection later can allow backend/data deletion
 An unchanged apply doesn't push again. Rotating only the key or changing
 preview-validation policy doesn't create a new code release.
 
-The default source include is `convex/**`, plus required configuration, manifests
-and locks. Generated files, caches, env files and dependency bytes don't enter
-the public source fingerprint. For monorepos, use `workspaceRoot` and
-workspace-relative `additionalSourcePaths` to declare imported sibling packages.
+By default, source tracking follows `"functions"` in the application's
+`convex.json`, falling back to `convex/`. For example,
+`{"functions":"src/backend/"}` tracks that directory without an explicit include.
+Without a config file, apps using `react-scripts` default to `src/convex/`.
+Setting `sources.includes` explicitly replaces this automatic selection.
+
+Required configuration, manifests and locks are always tracked. Generated files,
+caches, env files and dependency bytes don't enter the public source fingerprint.
+For monorepos, use `workspaceRoot` and workspace-relative `additionalSourcePaths`
+to declare imported sibling packages.
 
 Generation runs in an isolated copy. If source changes after planning, apply
 fails and asks you to replan rather than deploying a different snapshot.

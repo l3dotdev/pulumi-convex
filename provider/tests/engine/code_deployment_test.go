@@ -160,6 +160,39 @@ func TestCodeEngineStagedLifecycleSourceUpdatesRotationAndNoInverse(t *testing.T
 	}
 }
 
+func TestCodeEngineCustomFunctionsDirectory(t *testing.T) {
+	fixture, pushes, _, _, root := codeEngineFixture(t)
+	custom := filepath.Join(root, "src", "backend")
+	if err := os.MkdirAll(filepath.Dir(custom), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(root, "convex"), custom); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "convex.json"), []byte(`{"functions":"src/backend/"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	harness := newHarnessWithPlugin(t, fixture, codeProgram(fixture.URL(), root, "prod:cloud|code-deploy-secret", "", false, false), codeTestPlugin)
+	created, err := harness.stack.Up(t.Context())
+	if err != nil || pushes.Load() != 1 {
+		t.Fatal("custom functions create failed", err)
+	}
+	if err := os.WriteFile(filepath.Join(custom, "functions.ts"), []byte("export const fixture = 2;\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	updated, err := harness.stack.Up(t.Context())
+	if err != nil || pushes.Load() != 2 || updated.Outputs["lastApplied"].Value == created.Outputs["lastApplied"].Value {
+		t.Fatal("custom functions edit did not trigger an engine update", err)
+	}
+	before := len(fixture.Records())
+	if _, err := harness.stack.Up(t.Context()); err != nil || len(fixture.Records()) != before {
+		t.Fatal("unchanged custom functions apply did not converge", err)
+	}
+	if _, err := harness.stack.Destroy(t.Context()); err != nil || len(fixture.Records()) != before {
+		t.Fatal("custom functions receipt deletion mutated the backend", err)
+	}
+}
+
 func TestCodeEngineSavedPlanRejectsChangedSourceBeforePush(t *testing.T) {
 	fixture, pushes, _, _, root := codeEngineFixture(t)
 	harness := newHarnessWithPlugin(t, fixture, codeProgram(fixture.URL(), root, "prod:cloud|code-deploy-secret", "", false, false), codeTestPlugin)

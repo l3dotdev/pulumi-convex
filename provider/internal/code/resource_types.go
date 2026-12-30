@@ -78,7 +78,7 @@ func (args *CodeDeploymentArgs) Annotate(a infer.Annotator) {
 	a.Describe(&args.DeployKey, "Required secret deployment-specific dev/prod/existing-preview/custom key whose encoded name matches deploymentName. No project/provisioning key, ambient key, old-state key or management-token fallback.")
 	a.Describe(&args.WorkingDirectory, "Installed application directory on the provider host. Files must exist during planning/apply; no remote build/archive or implicit installation.")
 	a.Describe(&args.WorkspaceRoot, "Declared workspace root containing the app and pnpm-lock.yaml; defaults to the nearest ancestor lockfile. Imported workspace sources must be declared.")
-	a.Describe(&args.Sources, "Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Default include convex/**; required manifests/config/locks always tracked. Env/generated/cache/dependency bytes excluded from public source hashes.")
+	a.Describe(&args.Sources, "Declared sources: app-relative includes/excludes and workspace-relative additionalPaths. Omitted/empty includes tracks the literal functions directory from the app's convex.json (default convex/; without config, react-scripts apps use src/convex/). Explicit includes overrides that default. Required manifests/config/locks always tracked; env/generated/cache/dependency bytes excluded from public source hashes.")
 	a.Describe(&args.Typecheck, "Verified typecheck policy: enable (default) or disable. No silent try/fallback.")
 	a.SetDefault(&args.Typecheck, TypecheckMode("enable"))
 	a.Describe(&args.Codegen, "Generate bindings only inside the isolated execution copy; default true.")

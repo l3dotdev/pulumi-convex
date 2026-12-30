@@ -42,6 +42,22 @@ Code deployment SHALL track a deterministic fingerprint of declared source input
 - **WHEN** code generation updates excluded generated files without changing deployment inputs
 - **THEN** that change alone does not schedule another code push
 
+#### Scenario: The application configures a custom functions directory
+- **WHEN** source includes are omitted or empty and the application's `convex.json` sets `"functions"` to a safe application-relative directory
+- **THEN** the provider fingerprints and stages that literal directory recursively, retains required configuration tracking and exclusions, and detects later source or configured-path changes
+
+#### Scenario: Default source selection matches the installed CLI
+- **WHEN** source includes are omitted or empty and the application omits `"functions"` or `convex.json`
+- **THEN** source selection defaults to `convex/`, except that an application without `convex.json` declaring `react-scripts` uses `src/convex/`, matching the pinned CLI
+
+#### Scenario: Explicit includes override automatic source selection
+- **WHEN** the user supplies nonempty source includes
+- **THEN** those patterns replace automatic functions-directory selection without omitting required manifests, configuration or lockfiles
+
+#### Scenario: Automatic source configuration is invalid or unsafe
+- **WHEN** automatic selection encounters malformed JSON, a non-object config, a non-string or empty `"functions"`, or a path escaping the application or selecting an excluded directory
+- **THEN** source capture fails before executing the CLI and does not echo config contents
+
 ### Requirement: Convergent code updates
 
 Create SHALL push code, and update SHALL push when the effective source fingerprint or explicit redeploy trigger changes. An unchanged apply SHALL not launch a deployment. Changing only preview-validation policy or authentication credentials SHALL not constitute a new code release.

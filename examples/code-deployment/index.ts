@@ -63,7 +63,7 @@ const release = new CodeDeployment(
     workingDirectory: config.require("workingDirectory"),
     workspaceRoot: config.get("workspaceRoot"),
     sources: {
-      includes: ["convex/**"],
+      // Omit includes to follow convex.json's functions directory.
       additionalPaths: config.getObject<string[]>("additionalSourcePaths"),
     },
     typecheck: TypecheckMode.Enable,

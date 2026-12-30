@@ -24,6 +24,22 @@ default-variable and separately authorized base-code cases, and failed the
 audit-dependent code/dry-run case with completed cleanup. Those later results do not retroactively change the offline
 CI evidence or constitute live Pulumi engine verification.
 
+### Post-CI functions-directory correction
+
+The later `CodeDeployment` source-selection fix adds four scenarios to the
+code-deployment spec (156 scenarios total). It follows the application's
+`convex.json` `"functions"` directory and pinned CLI fallbacks rather than
+hardcoding `convex/**`. Evidence is in
+`I/code/snapshot_test.go:TestSnapshotDefaultFunctionsDirectory`,
+`TestSnapshotCustomFunctionsChangesExclusionsAndExplicitOverrides`,
+`TestSnapshotRejectsInvalidFunctionsConfigWithoutEchoingContents`,
+`I/code/stage_test.go:TestStageCustomFunctionsDirectoryAndConfigReplan`,
+`I/code/resource_protocol_test.go:TestCodeProtocolCustomFunctionsDirectoryChangesTriggerUpdate`,
+and `E/code_deployment_test.go:TestCodeEngineCustomFunctionsDirectory`.
+The raw pinned-CLI fixture also covers custom paths for apply and dry-run.
+These checks passed locally on Windows; they do not extend the earlier
+five-platform CI or live evidence to this later fix.
+
 ### Outstanding issues
 
 1. **CRITICAL — task 13.4 is incomplete.** Fixture acquisition passes natively on
