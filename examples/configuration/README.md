@@ -1,79 +1,73 @@
-# Defaults, domains, and supported import
+# Configure defaults and a custom domain
 
-This program consumes the generated public SDK through an explicit provider.
-It creates a protected project, one **production-only** secret default, a
-non-default production backend, and an optional custom-domain attachment.
-The backend explicitly depends on the default so future-deployment inheritance
-does not race default creation.
+This example creates a project, a secret production default variable and a
+production backend. You can also attach a hostname you own.
 
-## Setup and safety
+The backend depends on the default variable, so the default is set before the
+new backend is created. Resources are protected by default.
 
-From the repository root, run `pnpm install --frozen-lockfile` and `pnpm build`.
-Select a stack in this directory and configure `teamId`, secret `accessToken`,
-and secret `defaultValue` using `pulumi config set` (`--secret` for both secrets).
-Review `pulumi preview` before any separately authorized live apply. Until
-release-host packaging is ready, explicitly install the matching candidate
-native plugin. This example does not install or run the application Convex CLI.
+## Try it
 
-Protection defaults to true on every resource. Set `protect: false` only for a
-disposable fixture or explicitly reviewed destruction. Project deletion has a
-remote cascade beyond the stack graph.
+Complete the [shared setup](../README.md#running-an-example), then configure a
+stack in this directory:
 
-## Default versus running-deployment variables
+```sh
+pulumi stack init dev
+pulumi config set teamId YOUR_TEAM_ID
+pulumi config set --secret accessToken
+pulumi config set --secret defaultValue
+pulumi preview
+```
 
-`EXAMPLE_API_TOKEN` is owned only for this project and `prod` type. A same-named
-development default is a separate tuple. The value remains secret and is not
-exported by this example. Changing it normally affects **future** deployments,
-not the environment of a running backend.
+Optional settings:
 
-The `applyToExistingDeployments` configuration defaults to false. Explicitly
-enable it only to authorize asynchronous overwrite/deletion on existing cloud
-deployments of the selected type. Enabling it submits one rollout; unchanged
-applies and refresh do not repeatedly submit it. Submission is not proof that
-all running deployments have converged. Review the checkpointed policy before
-deleting a variable resource.
+| Setting                      | Purpose                                                          |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `projectName`                | Use a different project display name                             |
+| `domain`                     | Attach a hostname you own to the backend's API endpoint          |
+| `applyToExistingDeployments` | Apply the default to existing deployments; false by default      |
+| `protect`                    | Keep accidental deletion/replacement protection; true by default |
 
-## Attachment versus DNS
+Applying creates real infrastructure. Review cost and ownership first.
 
-Set `domain` only to a hostname you own and authorize for this backend.
-The resource attaches it to `convexCloud` API traffic. It does **not** create
-DNS records, own a DNS zone, or automatically trigger DNS revalidation during
-preview/refresh. Configure DNS separately following Convex's instructions.
-`domainVerified` reflects API metadata, not a readiness guarantee.
+## Defaults are not running-deployment variables
 
-Changing destination/deployment for the same hostname can require
-delete-before-create downtime. Changing to an independent new hostname can
-use create-before-delete. No implicit takeover is performed.
+The example owns `EXAMPLE_API_TOKEN` for **production** deployments only. A
+same-named development default is a separate resource.
 
-## Import mode
+By default, a changed value affects future deployments. Setting
+`applyToExistingDeployments` to true requests an asynchronous rollout that may
+overwrite existing values. A successful request does not mean every backend has
+already adopted the change. Unchanged applies don't continually resubmit it.
 
-Optional configuration keys select standard Pulumi resource imports:
+## A domain attachment does not configure DNS
 
-| Configuration key         | Expected identity                                         |
+Set `domain` only to an authorized hostname you own. You'll still need to
+configure DNS separately. `domainVerified` reflects Convex's verification
+metadata, not a guarantee that the endpoint is ready.
+
+Moving the same hostname to another deployment or destination can require
+deletion first. The provider won't take over another attachment silently.
+
+## Import existing resources
+
+The following settings enable Pulumi's standard import option:
+
+| Setting                   | Import identity                                           |
 | ------------------------- | --------------------------------------------------------- |
-| `projectImportId`         | Canonical decimal project ID                              |
+| `projectImportId`         | Decimal project ID                                        |
 | `defaultVariableImportId` | `v1/default-variable/<project-id>/prod/EXAMPLE_API_TOKEN` |
-| `deploymentImportName`    | Server-generated cloud deployment name                    |
-| `domainImportId`          | `v1/domain/<deployment>/convexCloud/<canonical-hostname>` |
+| `deploymentImportName`    | Server-generated deployment name                          |
+| `domainImportId`          | `v1/domain/<deployment>/convexCloud/<hostname>`           |
 
-All declared arguments must match the objects you intend to import:
-set `projectName` to the existing project name, use the matching team/project,
-set secret `defaultValue` to the current value, and choose a backend whose
-reference/region/type/default status match the program. A domain import also
-requires `domain`. Do not put a value or deploy key in an import ID.
+The program's arguments must match the objects you're importing, including
+`projectName`, the secret `defaultValue`, and the backend's settings. Domain
+import also requires `domain`. Remove the import settings after import and
+check for a no-change preview.
 
-Import reads existing objects; it does not submit a rollout or manage DNS.
-Imported secret values remain encrypted in state. Remove import configuration
-after the initial import, then verify a no-change preview. Do not import shared
-production infrastructure into disposable acceptance stacks.
+Import doesn't trigger propagation or create DNS records. Don't import shared
+production infrastructure into a disposable stack: project deletion has a wider
+effect than the Pulumi resource graph.
 
-## Offline evidence
-
-Engine tests preview this exact TypeScript program against local fake APIs in
-both creation and import modes, with synthetic secrets, a private local plugin,
-and zero API writes. Fixture-only `endpoint`/`insecureDevelopment` overrides
-do not change the production HTTPS defaults.
-
-See [default-variable lifecycle](../../docs/default-environment-variable.md),
-[custom domains](../../docs/custom-domain.md), and
-[import grammar](../../docs/import-identities.md).
+Read more about [default variables](../../docs/default-environment-variable.md),
+[domains](../../docs/custom-domain.md) and [import identities](../../docs/import-identities.md).

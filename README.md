@@ -1,79 +1,139 @@
 # Pulumi Convex
 
-A native Go Pulumi provider with a TypeScript consumer SDK published, when ready,
-as `@l3dev/pulumi-convex`.
+Manage Convex infrastructure and deploy your backend code with Pulumi and
+TypeScript.
 
-**Status: implementation in progress.** The workspace, native plugin bootstrap,
-pinned API/client generation, tested HTTP adapter, provider configuration, and
-Project, cloud Deployment, CustomDomain, and DefaultEnvironmentVariable resources
-are implemented. Unit/protocol and real-engine tests cover lifecycle,
-convergence, drift, import, settings, transfer, replacement, asynchronous domain
-metadata, and secret checkpoint storage. Current TypeScript bindings and
-fixture-previewed infrastructure/configuration/import examples are generated.
-DeployKey and PreviewDeployKey also have shared ownership safeguards,
-unit/protocol coverage, and baseline lifecycle/rotation/import engine tests.
-Credential acceptance cases are separately gated and have not been live-run.
-PersonalAccessToken and TeamAccessToken also have unit/protocol coverage,
-generated bindings, and baseline lifecycle/expiration/rotation/import engine
-tests with encrypted checkpoint assertions.
-All four credential families also have ambiguous-rotation engine regression
-tests retaining old state without replay or guessed revocation.
-CustomRole has stable scoped identity, typed creation/update responses,
-paginated import, explicit permission semantics, and unit/protocol/engine
-safeguards. Its example previews without writes; gated acceptance is not run.
-Fourteen project/deployment discovery functions now have typed selectors,
-single-page pagination, exact string IDs, and cloud/local variants. The
-[discovery example](examples/discovery/README.md) exercises ordinary/Output
-queries through the engine with explicit provider routing and zero API writes.
-Eight credential/configuration queries also have metadata-only token results,
-secret default values, and ordinary/Output SDK engine coverage. See
-[configuration discovery](examples/configuration-discovery/README.md) for the
-plain-Promise secrecy caveat and independent token-details provider.
-Member, pending-invitation, and audit queries complete all twenty-five pinned
-GET registrations with explicit access/filtering limits and secret-sensitive
-results. Triggered mutations use separate historical operation receipts.
-The shared [operation receipt lifecycle](docs/operation-receipts.md) now has
-protocol and private-plugin engine coverage, including non-replay after
-uncertain creates/replacements.
-`operations.ProjectRecovery` and `operations.DeploymentRecovery` now provide
-explicit recovery receipts with supported confirmation reads. Their fixtures
-verify seven-day window rejection and no fallback creation or settings repair;
-see [recovery limitations](docs/recovery.md). Live recovery remains not run.
-Membership actions, domain revalidation and local AI tokens also have offline
-protocol/engine coverage; see [the operations example](examples/operations/README.md).
-Team creation remains [restricted and disabled](docs/restricted-team-creation.md).
-`CodeDeployment` now provides isolated installed-workspace releases and optional
-preview validation; [the code example](examples/code-deployment/README.md)
-documents unknown-key skips and safety limits. Exact CLI 1.52.0 compatibility
-fixtures cover existing prod/dev/preview/custom targets.
-[Scoped live testing](docs/live-verification.md) passed project and default-variable
-and base-code cases; a separate code/dry-run attempt failed at the free account's
-Pro-only audit check and cleaned up its resources. These are scoped live
-protocol/API/CLI results, not a live engine or complete preview-safety pass.
-The generated SDK has strict consumer/Vitest tests and passed an
-isolated offline pnpm tarball install. Native plugin distribution and final
-release checks remain pending. Do not publish.
+Define projects, deployments, configuration and credentials alongside the rest
+of your infrastructure. When you want Pulumi to deploy application code too,
+add a separate `CodeDeployment` resource that uses your application's installed
+Convex CLI.
 
-See the [generated support matrix](docs/support.generated.md) and
-[candidate/release evidence](docs/release.md) for exact verified boundaries,
-not-run live/platform cases and the remaining distribution inputs.
+## What you can manage
 
-## Repository layout
+| Use case                     | Resources and functions                                                |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| Set up a backend             | Projects and cloud deployments                                         |
+| Configure an application     | Default environment variables and custom domains                       |
+| Manage access                | Deploy keys, preview keys, access tokens and custom roles              |
+| Read existing infrastructure | Project, deployment, configuration and team queries                    |
+| Run a deliberate action      | Recovery, invitations, role changes and other operation resources      |
+| Deploy code                  | `CodeDeployment`, with source tracking and optional preview validation |
 
-| Path          | Responsibility                                             |
-| ------------- | ---------------------------------------------------------- |
-| `provider/`   | Go implementation, schema, API tooling, and provider tests |
-| `sdk/nodejs/` | TypeScript consumer SDK, handwritten tests, and overlays   |
-| `examples/`   | TypeScript consumer programs                               |
-| `scripts/`    | Portable workspace orchestration and its tests             |
-| `docs/`       | Contributor and package documentation                      |
+Infrastructure and code deployment are independent: creating a backend does not
+push application code.
 
-The repository root is a private pnpm workspace, not the published SDK.
+## Quick start
 
-## Development
+You'll need a Pulumi TypeScript project and a Convex management token with access
+to the team you want to manage.
 
-See [contributor setup](docs/development.md) and [quality checks](docs/quality.md).
-Ordinary verification does not require Convex credentials or create infrastructure.
+### 1. Install the SDK
 
-The implementation contract and tracked work are in
-[`openspec/changes/convex-native-provider/`](openspec/changes/convex-native-provider/).
+```sh
+pnpm add @pulumi/pulumi @l3dev/pulumi-convex
+```
+
+Pulumi downloads the matching native provider automatically; consumers do not
+need Go. To run the repository examples from source, follow the
+[local example setup](examples/README.md#running-an-example).
+
+### 2. Configure your team and token
+
+```sh
+pulumi config set convex:teamId YOUR_TEAM_ID
+pulumi config set --secret convex:accessToken
+```
+
+The second command prompts for the token so it doesn't need to appear in your
+shell history. Keep tokens out of source control.
+
+### 3. Describe your backend
+
+```ts
+import * as convex from "@l3dev/pulumi-convex";
+
+const project = new convex.Project(
+  "app",
+  { name: "My Convex app" },
+  { protect: true },
+);
+
+const backend = new convex.Deployment(
+  "backend",
+  {
+    projectId: project.id,
+    deploymentType: convex.DeploymentType.Production,
+    isDefault: true,
+  },
+  { protect: true },
+);
+
+export const deploymentUrl = backend.deploymentUrl;
+```
+
+### 4. Review before applying
+
+```sh
+pulumi preview
+pulumi up
+```
+
+Applying creates real Convex resources and may incur charges. The example uses
+Pulumi protection to help prevent accidental deletion.
+
+## Deploying application code
+
+Use `CodeDeployment` after a deployment and its deployment-specific key exist.
+The [code-deployment example](examples/code-deployment/README.md) shows the full
+project → backend → key → code workflow.
+
+The machine running the provider needs your checked-out application, installed
+dependencies, **Convex CLI 1.52.0** and **Node.js 22 or newer**. The provider uses
+that installed CLI; it doesn't install or upgrade application dependencies.
+
+Preview validation is off by default. Setting `dryRunOnPreview: true` enables
+CLI dry-run validation when the required inputs are known. It can execute
+application tooling and make remote evaluation requests, so use trusted code.
+Unknown inputs produce a visible skip, not a successful validation.
+
+## A few things to know
+
+- **Deleting a project is destructive.** Convex deletes its deployments too,
+  including deployments not managed by the current stack.
+- **Deleting a code resource doesn't remove deployed code.** It removes Pulumi's
+  release record. Reapplying older source is another deployment, not data rollback.
+- **Operation resources aren't undo buttons.** An `executionKey` records your
+  intent to run an action. Deleting its record doesn't reverse the action.
+- **Credential types matter.** Managed keys require an explicitly supported
+  non-OAuth credential context. `credentialContext` is a type label, not a
+  second token. See [credential ownership](docs/credential-ownership.md).
+- **Prefer Output queries for sensitive data.** Ordinary Promise queries need
+  explicit `pulumi.secret(...)` wrapping when their results contain secrets.
+- **Convex plan limits still apply.** For example, audit-log access requires Pro.
+  Restricted team creation is disabled.
+
+## Examples and documentation
+
+- [Choose an example](examples/README.md)
+- [Project lifecycle](docs/project.md) and [deployment settings](docs/deployment.md)
+- [Configuration](docs/configuration.md) and [importing resources](docs/import-identities.md)
+- [Code deployment](docs/code-deployment.md) and [workspace requirements](docs/code-workspaces.md)
+- [Supported operations and limits](docs/support.generated.md)
+
+The native provider supports Windows x64 and Linux/macOS x64 and arm64.
+See [test coverage](docs/testing.md) and [scoped live results](docs/live-verification.md)
+for the tested workflows and known verification limits.
+
+## Contributing
+
+Start with [contributor setup](docs/development.md) and
+[quality checks](docs/quality.md). Ordinary tests use local fixtures and don't
+need Convex credentials.
+
+| Directory     | Contents                                    |
+| ------------- | ------------------------------------------- |
+| `provider/`   | Native Go provider, schema and tests        |
+| `sdk/nodejs/` | Generated TypeScript SDK and consumer tests |
+| `examples/`   | Runnable TypeScript programs                |
+| `docs/`       | Usage, development and verification guides  |
+| `scripts/`    | Workspace tooling                           |

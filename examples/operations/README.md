@@ -1,49 +1,67 @@
-# Explicit operation receipts
+# Run one deliberate action
 
-This program executes **one** explicitly selected action. It does not create a
-project/deployment implicitly, invite anyone by default, or enable restricted
-team creation.
+Some actions aren't resources you can continuously reconcile. This example
+selects **one** recovery, membership, domain-validation or local-token action
+and keeps a record of its execution in Pulumi state.
 
-After building/linking the workspace SDK and installing the local plugin, set
-`accessToken` with `pulumi config set --secret`, `teamId`, `action`, and a reviewed
-non-secret `executionKey`. IDs must be canonical decimal **strings**.
+It does not create a project/backend automatically, invite anyone by default,
+or enable restricted team creation.
 
-| `action`                   | Additional configuration                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| `recover-project`          | `projectId`                                                                              |
-| `recover-deployment`       | `deploymentName`                                                                         |
-| `invite`                   | secret `email`, `role`; `customRoles` only for `custom`                                  |
-| `cancel-invitation`        | secret `email`                                                                           |
-| `change-member-role`       | `memberId`, exactly one built-in `role` or nonempty `customRoles`                        |
-| `validate-domains`         | `deploymentName`                                                                         |
-| `mint-local-ai-token`      | verified local `deploymentName`                                                          |
-| `restricted-team-creation` | `teamName`, `defaultRegion`, `acknowledgeRestrictedAccess: true`; **execution disabled** |
+## Configure an action
 
-Membership requires the declared PAT context. This example selects it explicitly.
-Provider permissions remain authoritative. Do not use production membership
-targets for experiments.
+Complete the [shared setup](../README.md#running-an-example). In this directory,
+create a stack and configure an independent PAT:
 
-Protection defaults true. Set `protect: false` only after review if you want
-receipt deletion/replacement. Deleting a receipt is **not an undo**: recovered
-infrastructure remains, accepted invitations stay accepted, permissions are not
-rolled back, domains stay attached, and tokens are not revoked.
+```sh
+pulumi stack init dev
+pulumi config set teamId YOUR_TEAM_ID
+pulumi config set --secret accessToken
+pulumi config set action validate-domains
+pulumi config set deploymentName YOUR_DEPLOYMENT_NAME
+pulumi config set executionKey validation-1
+pulumi preview
+```
 
-Changing the execution key **or any action argument** deliberately runs again.
-Do not use timestamps or random keys generated on every program evaluation.
-No-op apply and refresh never resend the action, even after invitation acceptance
-or token expiry. The AI token is short-lived and secret, not a permanent integration
-credential; intentionally change the key only after inspecting the target.
+That preview plans a domain-validation request; applying sends it to Convex.
+Use an existing target you are authorized to change.
 
-`submitted` means API acceptance, not convergence. Ambiguous failure retains an
-`uncertain` receipt; inspect remote state before requesting a new execution.
-Receipt loss, forced replacement or state edits can lose that evidence, so no
-exactly-once guarantee is claimed. Import and generated static lookup helpers
-cannot reconstruct historical receipts.
+| `action`                   | Additional settings                                                   |
+| -------------------------- | --------------------------------------------------------------------- |
+| `recover-project`          | `projectId`                                                           |
+| `recover-deployment`       | `deploymentName`                                                      |
+| `invite`                   | Secret `email`, `role`; `customRoles` when role is `custom`           |
+| `cancel-invitation`        | Secret `email`                                                        |
+| `change-member-role`       | `memberId`, and exactly one built-in `role` or nonempty `customRoles` |
+| `validate-domains`         | `deploymentName`                                                      |
+| `mint-local-ai-token`      | A verified local `deploymentName`                                     |
+| `restricted-team-creation` | Schema example only; execution is disabled                            |
 
-See [operation semantics](../../docs/operation-receipts.md),
-[recovery limits](../../docs/recovery.md),
-[membership safety](../../docs/membership-operations.md), and
-[restricted team creation](../../docs/restricted-team-creation.md).
+Team creation's schema requires `teamName`, `defaultRegion` and
+`acknowledgeRestrictedAccess: true`, but acknowledgment never unlocks execution.
 
-No live action has been run to validate this example. Engine smoke tests use
-the local fixture API and production provider.
+## The execution key is your intent to run
+
+Keep `executionKey` stable between runs. Changing it **or an action argument**
+requests another execution. Don't generate a timestamp or random key on every
+program evaluation.
+
+Unchanged applies and refresh don't repeat the action, even after an invitation
+is accepted or a short-lived token expires. The AI token is secret and
+short-lived; it isn't a continuously renewed integration credential.
+
+## Deleting the record does not undo the action
+
+Recovered resources stay recovered, invitations aren't canceled, permissions
+aren't rolled back and tokens aren't revoked merely because you delete a record.
+Protection is enabled by default; review before allowing replacement/deletion.
+
+`submitted` means the API accepted the request, not that all asynchronous work
+has finished. After an uncertain failure, inspect the target before deliberately
+requesting another execution. Lost state can lose the execution record; there is
+no exactly-once guarantee or supported receipt import.
+
+See [operation records](../../docs/operation-receipts.md),
+[recovery limits](../../docs/recovery.md) and
+[membership safety](../../docs/membership-operations.md).
+This exact example has offline engine coverage; its actions have not been
+live-run as a suite.

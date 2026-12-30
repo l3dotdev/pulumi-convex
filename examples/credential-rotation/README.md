@@ -1,95 +1,86 @@
-# Credential ownership, rotation, and metadata-only import
+# Create and rotate credentials
 
-This generated-SDK example uses an **independently managed bootstrap PAT** from
-secret configuration. It never configures a provider with one of its disposable
-child tokens. It creates protected infrastructure and deployment/preview keys;
-account/team tokens require additional `createPersonalToken` /
-`createTeamToken` configuration, both false by default.
+Use this example to manage deploy and preview keys with a deliberate rotation
+trigger. The provider authenticates with an **independent bootstrap PAT**, never
+with one of the child credentials it creates.
 
-## Setup and costs
+By default it creates protected infrastructure and two keys. Personal and team
+access-token creation are separate opt-ins.
 
-From the repository root run `pnpm install --frozen-lockfile` and `pnpm build`.
-Install the matching native candidate plugin explicitly until release packaging
-is available. In this directory select a stack, then set:
+## Try it
+
+Complete the [shared setup](../README.md#running-an-example). Use a disposable
+account and team when testing credential creation: a PAT can access more than
+the selected team.
+
+From this directory:
 
 ```sh
+pulumi stack init dev
+pulumi config set teamId YOUR_TEAM_ID
 pulumi config set --secret accessToken
-pulumi config set teamId <dedicated-team-id>
-pulumi config set expiresAt <future-integer-milliseconds>
+pulumi config set expiresAt FUTURE_TIMESTAMP_IN_MILLISECONDS
 pulumi preview
 ```
 
-Choose an explicit expiration at least 30 minutes in the future. Do not compute
-it from the current clock on every run: that would continually replace keys.
-Only a separately reviewed live apply creates billable backend infrastructure
-and credentials. PAT scope can exceed the selected team; use a dedicated
-disposable account when exercising that option.
+Choose a fixed expiration at least 30 minutes in the future. Don't recalculate
+it on every run—that would continually replace credentials.
 
-Alternatively supply **both** `projectId` and `deploymentName` to use an existing
-explicit scope without adopting/deleting that infrastructure. Check that the
-backend belongs to the intended project/team. No application CLI is installed
-or run, and no code is deployed.
+To use existing infrastructure instead, set **both** `projectId` and
+`deploymentName`. Verify that they belong to the intended team/project. The
+example then manages credentials only, without adopting that infrastructure.
+It never deploys application code.
 
-## Rotation and protection
+## Rotate a key
 
-Names are omitted by default, so each real replacement receives a new unique
-name. Changing `rotationTrigger` intentionally requests replacement; leaving it
-unchanged does not mint another credential. Review `pulumi preview` first.
-Protection defaults to true: deliberately unprotect the disposable resources
-before an authorized rotation or destruction.
+Change `rotationTrigger` to a new, stable label:
 
-Consumers must depend on the new secret output before old-key deletion when
-coordinating client handover. This example exports only IDs, never keys/tokens;
-it does not claim transactional client switchover or rollback.
+```sh
+pulumi config set rotationTrigger rotation-2
+pulumi preview
+```
 
-Explicit names (`deployKeyName`, `previewKeyName`, `personalTokenName`,
-`teamTokenName`) are optional. Reusing the same fixed name in the same scope
-requires delete-before-create, with a possible outage. New conflicting names
-fail rather than take over another credential.
+The preview should show replacement. Protection is enabled by default, so
+explicitly review and remove protection before allowing the replacement.
 
-## Why OAuth is not substituted
+With generated names, a new credential can be created before the old one is
+deleted. Coordinate client handover using the new secret output before retiring
+the old key; this example doesn't perform that handover for you.
 
-Managed deploy/preview keys reject OAuth and unknown credential contexts:
-Convex can reuse an OAuth grant instead of creating an independently revocable
-child. A team/project token-details variant alone cannot prove independence.
-This example deliberately uses PAT context and never logs in or falls back to
-another credential.
+Optional fixed names—`deployKeyName`, `previewKeyName`, `personalTokenName` and
+`teamTokenName`—can require delete-before-create replacement and cause an outage.
+An unchanged rotation trigger doesn't mint another key.
 
-Personal token creation requires PAT. Team token creation supports PAT or
-verified OAuth team context, **not** an ordinary team token. Changing this
-example's context to OAuth would still make its deploy-key resources unsafe and
-rejected.
+## Broader-scope tokens are opt-in
 
-## Metadata-only import
+`createPersonalToken` and `createTeamToken` are false by default. Enable them
+only if you intend to create those broader credentials. The example exports
+metadata IDs, not secret values.
 
-Set the matching `<prefix>ImportId` and `<prefix>Name` for any credential:
+Managed deploy/preview keys reject OAuth and unknown credential contexts because
+an OAuth grant can be reused instead of creating an independently revocable
+child. Changing the declared context doesn't grant new permissions.
 
-| Prefix          | Import identity                                |
-| --------------- | ---------------------------------------------- |
-| `deployKey`     | `v1/deploy-key/<deployment>/<metadata-id>`     |
-| `previewKey`    | `v1/preview-key/<project-id>/<metadata-id>`    |
-| `personalToken` | Decimal metadata ID for the authenticated user |
-| `teamToken`     | `v1/team-token/<team-id>/<metadata-id>`        |
+## Import a credential
 
-For imported keys, supply existing `projectId` / `deploymentName`. All managed
-arguments must match: the deployment key needs exactly `deployment:deploy`,
-and `expiresAt` must match the current expiration. Enable the corresponding
-token option if importing a personal/team token. Remove import configuration
-after successful import, and verify no-change convergence before rotation.
-Leave `rotationTrigger` unset during the initial metadata import; a new trigger
-requests a new credential rather than reconstructing historical rotation intent.
+Set the matching `<prefix>ImportId` and `<prefix>Name`:
 
-Import cannot recover the one-time secret. Its output remains absent rather
-than a usable placeholder, and import/refresh never silently rotate it.
-Member/user-scoped missing metadata is not global absence. Deletion of an
-import without a stored secret requires a uniquely verified current name;
-duplicate/invisible names cause safe refusal.
+| Prefix          | Import identity                             |
+| --------------- | ------------------------------------------- |
+| `deployKey`     | `v1/deploy-key/<deployment>/<metadata-id>`  |
+| `previewKey`    | `v1/preview-key/<project-id>/<metadata-id>` |
+| `personalToken` | Decimal token metadata ID                   |
+| `teamToken`     | `v1/team-token/<team-id>/<metadata-id>`     |
 
-An ambiguous creation can leave an uncorrelated remote credential. Inspect the
-scope and issued metadata before intentionally retrying; do not guess cleanup
-selectors. See [credential ownership](../../docs/credential-ownership.md),
-[managed keys](../../docs/deploy-keys.md), and
-[access tokens](../../docs/access-tokens.md).
+For existing keys, also set `projectId` and `deploymentName`. Permissions,
+expiration and other arguments must match. Leave `rotationTrigger` unset during
+initial import; remove import settings afterward and check for a no-change
+preview.
 
-The exact program is compiled and fixture-previewed offline in creation and
-metadata-import modes. These checks are not live acceptance or release evidence.
+Import cannot recover a one-time secret. Deleting a metadata-only import requires
+an unambiguous verified selector; invisible or duplicate names cause refusal,
+not a guessed revocation. After an uncertain create, inspect Convex before
+requesting another credential.
+
+See [credential ownership](../../docs/credential-ownership.md),
+[managed keys](../../docs/deploy-keys.md) and [access tokens](../../docs/access-tokens.md).

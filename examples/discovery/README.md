@@ -1,45 +1,45 @@
-# Read-only discovery
+# Read existing projects and deployments
 
-This generated-public-SDK example reads an existing team's project and
-deployment metadata. It creates only a Pulumi provider object: no projects,
-deployments, credentials, or role assignments are created or changed.
+Use this example to explore a team's projects, deployments, regions and related
+metadata. It creates only a Pulumi provider object—no Convex resources are
+created, updated or deleted.
 
-From the repository root, install/build with `pnpm install --frozen-lockfile`
-and `pnpm build`. Install the matching native candidate plugin explicitly
-until release packaging is ready. Select a stack here and configure:
+## Try it
+
+Complete the [shared setup](../README.md#running-an-example), then configure
+existing resources from this directory:
 
 ```sh
+pulumi stack init dev
 pulumi config set --secret accessToken
-pulumi config set teamId <canonical-decimal-team-id>
-pulumi config set teamIdOrSlug <team-id-or-slug>
-pulumi config set projectSlug <existing-project-slug>
-pulumi config set deploymentName <existing-deployment-name>
+pulumi config set teamId YOUR_TEAM_ID
+pulumi config set teamIdOrSlug YOUR_TEAM_ID_OR_SLUG
+pulumi config set projectSlug YOUR_PROJECT_SLUG
+pulumi config set deploymentName YOUR_DEPLOYMENT_NAME
 pulumi preview
 ```
 
-Preview **does read remote metadata** when inputs are known. This program has
-ordinary Promise and dependency-aware Output functions, always routed with
-`{ provider }`; it does not fall back to a global client or bootstrap identity.
-Authorization and member-scoped visibility remain the API's responsibility.
-Not every credential family is permitted for every endpoint.
+Choose a project with the default production and development deployments queried
+by this program. Missing resources and denied access are reported as errors,
+not empty successful lookups.
 
-IDs are strings, including `0` and IDs beyond JavaScript's exact-number range.
-Deployment results have `kind` plus exactly one `cloud` or `local` payload.
-Local port/device/activity metadata is not converted into a cloud URL or ID.
-Optional API null/absent values become absent optional outputs; false remains
-false.
+**Preview makes authenticated reads** when inputs are known. Your token needs
+permission for each query; listing deleted objects doesn't recover them.
 
-Paginated functions return **one page**, with `pagination.hasMore` and an
-available `nextCursor`. Feed that cursor into the same function/scope/filter
-set for another page. The example does not exhaust pages or promise a
-cross-page snapshot. Project deployments, local deployments, classes, and
-regions expose no invented cursor controls.
+## What the program demonstrates
 
-`getProjectDeployment` and its slug variant require exactly one of `reference`,
-`defaultProd: true`, or `defaultDev: true`. No selector guessing or mutation
-occurs on a missing/forbidden lookup. Deleted-object queries only report
-recovery deadlines/reasons; they never perform recovery.
+- Ordinary Promise queries and dependency-aware Output queries, both routed
+  through an explicit provider.
+- String IDs, so large numeric IDs aren't rounded by JavaScript.
+- Distinct cloud and local deployment results. Check `kind` before reading their
+  different fields.
+- One-page list results. If `pagination.hasMore` is true, use the returned cursor
+  with the same scope and filters to request another page.
+- Explicit default/reference selectors rather than guessing a target.
 
-The exact program compiles and runs preview/apply against local fixtures with
-zero Management API writes. It has not been live-verified.
-See [discovery semantics](../../docs/discovery.md).
+Not every listing supports cursor inputs. The SDK exposes only the controls
+declared for that endpoint; this example doesn't fetch a cross-page snapshot.
+
+See [discovery semantics](../../docs/discovery.md) for selectors, pagination and
+credential requirements. This exact example has offline engine coverage, not a
+claimed live verification of every query.

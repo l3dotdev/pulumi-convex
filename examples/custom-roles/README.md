@@ -1,50 +1,48 @@
-# A protected role definition, not member assignment
+# Define a custom role
 
-This program uses the generated public SDK and an independent bootstrap PAT to
-define a protected custom role. Its two ordered statements allow project/
-deployment metadata reads and explicitly deny deployment data writes for an
-**explicitly configured** resource selector. It never expands that selector,
-uses implicit wildcard actions, or assigns/invites/detaches members.
+This example defines a protected role that allows project/deployment metadata
+reads and denies deployment data writes for a resource selector you choose.
 
-From the repository root run `pnpm install --frozen-lockfile` and `pnpm build`.
-Install the matching native candidate plugin explicitly until release packaging
-is ready. Select a stack here and set:
+It **does not assign the role to anyone**, invite members or change existing
+assignments. Your account still needs the required Convex permissions and plan.
+
+## Try it
+
+Complete the [shared setup](../README.md#running-an-example), then run from this
+directory:
 
 ```sh
+pulumi stack init dev
+pulumi config set teamId YOUR_TEAM_ID
 pulumi config set --secret accessToken
-pulumi config set teamId <intended-team-id>
 pulumi config set resource project:slug=my-app
 pulumi preview
 ```
 
-No live apply is part of ordinary verification. API authorization and
-entitlements are authoritative; failures do not trigger fallback identities or
-privilege escalation. Protection defaults to true.
+Use an independent bootstrap PAT. Review the exact `resource` selector and both
+permission statements before applying. Optional settings are `roleName`,
+`description` and `protect` (true by default).
 
-Changing role statements can affect members who already have the role, even
-though this program does not manage their assignments. Review permission edits
-carefully. Name/description/statement updates keep the same ID; team changes
-replace the role. Description omission remains unmanaged.
+## Updating and deleting roles
 
-## Import and deletion
+Name, description and statement changes update the same role. Changing the team
+replaces it. Omitting the description leaves it unmanaged.
+
+Permission changes can affect anyone already assigned to the role, even though
+this program doesn't manage their assignments. Empty action lists are never
+interpreted as wildcards.
+
+If Convex reports that a role is in use, deletion fails. The provider won't
+detach members, escalate access or roll back their permissions automatically.
+
+## Import an existing role
 
 Set `roleImportId` to `v1/custom-role/<team-id>/<role-id>` and `roleName` to the
-existing name. The existing statements, exact resource selector, and any
-managed description must match this program for import to converge. Remove
-import configuration after success, and verify a no-change preview. Do not
-import a shared privileged role into a disposable test stack.
+existing name. The selector, statements and any managed description must match
+the existing role. Remove the import setting afterward and check for a
+no-change preview.
 
-Refresh/import follow supported cursor pages and retain explicit allow/deny,
-action-list/wildcard, and resource meaning. Empty action lists are never
-promoted to wildcards. This example does not use `allActions: true`; it would
-be an explicit broader-permission request, not shorthand for missing actions.
-
-An in-use role cannot be deleted merely by removing its definition from this
-stack. Change member assignments explicitly and review protection before an
-authorized deletion. The provider preserves `CustomRoleInUse`; it never
-silently detaches members, rolls back permissions, or escalates access.
-
-The exact program compiles and previews against local fixtures in creation
-and import modes with zero writes. See [role semantics](../../docs/custom-roles.md)
-and [acceptance safeguards](../../docs/acceptance.md). Live role acceptance
-requires separate privileged and role-specific opt-ins and has not been run.
+Don't import shared privileged roles into disposable test stacks.
+See [role semantics](../../docs/custom-roles.md) for the full permission and
+ownership rules. This example has offline creation/import preview coverage;
+live role acceptance has not been run.
