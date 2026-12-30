@@ -2,6 +2,7 @@
 package provider
 
 import (
+	_ "embed"
 	"errors"
 	"os"
 
@@ -17,6 +18,9 @@ import (
 	"github.com/pulumi/pulumi-go-provider/middleware/schema"
 	"github.com/pulumi/pulumi/sdk/v3/go/common/tokens"
 )
+
+//go:embed nodejs-readme.md
+var nodejsReadme string
 
 // New constructs the native plugin without contacting Convex. The lower-level
 // inference API supports configuration/schema without registering dummy objects.
@@ -128,7 +132,7 @@ func New() (p.Provider, error) {
 					"packageDescription": "Native Convex infrastructure resources and explicit workspace code deployment.",
 					"typescriptVersion":  "5.9.3",
 					"devDependencies":    map[string]string{"@types/node": "24.10.1"},
-					"readme":             "# @l3dev/pulumi-convex\n\nGenerated TypeScript SDK for the native Convex Pulumi provider.\n\nNine infrastructure resource families, twenty-five pinned read-only functions,\nexplicit recovery/membership/domain/local-AI operation receipts, and a separate\ninstalled-workspace CodeDeployment are implemented with offline fixtures.\nTeamCreation is restricted/unverified with execution unconditionally disabled.\nCode deployment requires the application's installed convex 1.52.0 and Node >=22;\ndryRunOnPreview defaults false and unknown prerequisites visibly skip validation.\nCode/operation receipt deletion never undoes deployed code or remote actions.\nTheir import/static lookup is unsupported. Short-lived tokens are not auto-renewed.\nUse Output queries for secret propagation; plain Promise invokes require explicit\npulumi.secret wrapping for sensitive default values, member/invitation emails and\naudit metadata. No live comprehensive pass or publication is claimed.\nCandidate artifacts and release-host configuration remain separately verified.\n",
+					"readme":             nodejsReadme,
 					"dependencies":       map[string]string{"@pulumi/pulumi": "^3.278.0"},
 				},
 			},

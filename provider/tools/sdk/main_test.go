@@ -47,6 +47,10 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 	if !bytes.Contains(first["utilities.ts"], []byte(`pluginDownloadURL: "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}"`)) {
 		t.Fatal("resource/invoke defaults lost the reviewed plugin archive host")
 	}
+	readme, err := os.ReadFile("../../internal/provider/nodejs-readme.md")
+	if err != nil || !bytes.Equal(first["README.md"], readme) {
+		t.Fatal("generated package README differs from its consumer-facing Markdown source")
+	}
 	if !bytes.Contains(first["deployment.ts"], []byte("class Deployment")) ||
 		!bytes.Contains(first["project.ts"], []byte("class Project")) ||
 		!bytes.Contains(first["codeDeployment.ts"], []byte(`"convex:index:CodeDeployment"`)) ||
