@@ -1,8 +1,49 @@
-# Candidate artifacts and release readiness
+# Release runbook
 
-**Publication, tagging, agent-initiated pushes, and live mutation remain unauthorized.**
-The user pushed the candidate preparation commits to the configured repository.
-`1.0.0` remains candidate/scaffold metadata, not a claim of an existing release.
+The planned first release is **v1.0.0**, with the TypeScript package
+**@l3dev/pulumi-convex@1.0.0** and native plugins hosted on GitHub Releases.
+The user has authorized release work, but publication is gated on the checks
+below. Preparation and dry-runs do not mean anything has been published.
+No additional live Convex mutation or paid-plan upgrade is authorized by this
+runbook.
+
+## Final candidate
+
+The latest implementation candidate is
+`256245e5234c15f5f1acd7f1434a33d1f43d0170`, including the publication-ready
+READMEs and `convex.json` functions-directory fix.
+[Offline verification 52761501930](https://github.com/l3dotdev/pulumi-convex/actions/runs/52761501930)
+was running when this release preparation began. Require a completed successful
+five-platform result; the earlier passing run does not verify this revision.
+
+Local preparation on 2026-12-30:
+
+- Built all five native archives from that clean commit and packed the SDK into
+  ignored `dist/candidate-v1.0.0/`. Byte counts and SHA-256 checksums match
+  `artifacts.json` and `SHA256SUMS`.
+- The local Windows binary's version probe passed. Other local outputs were
+  cross-compiled, not natively executed; obtain their native evidence from CI.
+- Empty-plugin-home explicit acquisition, wrong-checksum rejection, and packed-SDK
+  automatic acquisition/engine preview passed on Windows without Go in the child
+  PATH. These still use loopback download fixtures, not GitHub-hosted assets.
+- `npm publish <packed-sdk> --dry-run --access public` passed for the exact
+  candidate tarball. This validates packaging, not a real publication or 2FA.
+- npm authentication returned `l3dotdev`; `npm org ls l3dev --json` reports that
+  account as an owner. GitHub reports repository administration/push permissions.
+- A fresh registry lookup returned HTTP 404 for the package. No GitHub release
+  exists yet. Recheck immediately before publication to avoid version collisions.
+
+**Packaging issue to resolve:** the root package, schema and SDK declare MIT,
+but there is no `LICENSE` file in the source tree or packed SDK. Confirm the
+copyright attribution, add the matching license text, ensure the SDK ships it,
+and rerun packaging checks before publication. The current 219-file tarball is a
+candidate, not the final publishable payload.
+
+Any subsequent change to the selected release revision requires rebuilding and
+repacking from that clean revision and obtaining matching verification. Never
+tag a later commit while publishing artifacts whose manifest names an older one.
+The [prepared release notes](release-notes-v1.0.0.md) describe the intended release
+without claiming pending verification has passed.
 
 ## Current evidence
 
@@ -14,18 +55,18 @@ The user pushed the candidate preparation commits to the configured repository.
   external offline pnpm tarball install with runtime/declaration/plugin-metadata
   checks. It installs neither an application CLI nor a Go toolchain.
 - Handwritten Go aggregate statement coverage passes the unchanged **90%** gate
-  (90.04% locally after CI portability fixes). Generated HTTP code and test-only fixtures are excluded;
+  (90.07% locally after the functions-directory fix). Generated HTTP code and test-only fixtures are excluded;
   executable tooling and entrypoints remain included. TypeScript overlay runtime
   coverage is explicitly not applicable while no production overlays exist.
-- Native process/redaction/descendant and complete engine tests now pass on
-  Windows amd64 and Linux/Darwin amd64/arm64 in
-  [the successful CI run](native-verification.md). Linux/macOS native race checks
+- Native process/redaction/descendant and complete engine tests passed at
+  `f818e7e` on Windows amd64 and Linux/Darwin amd64/arm64 in
+  [the earlier successful CI run](native-verification.md). Linux/macOS native race checks
   also pass; Windows race checks remain NOT RUN. The earlier network-disabled
   local Linux container race result remains separate evidence.
 - Pinned convex 1.52.0 raw apply/dry-run fixtures cover prod/dev/existing-preview/
   custom, and real installed-pnpm staging runs the local CLI without checkout
   writes. These are offline fixtures, not a full live deployment rehearsal.
-- All five CI candidate archives received native version probes and matching
+- All five earlier CI candidate archives received native version probes and matching
   platform execution. Their downloaded bytes and checksums were independently
   compared with each artifact manifest and `SHA256SUMS`.
 - Empty-PULUMI_HOME fixtures on all five native targets use the SDK's real archive URL template,
@@ -49,7 +90,8 @@ The user pushed the candidate preparation commits to the configured repository.
   empty afterward. Other live subsets remain NOT RUN. Restricted team creation
   remains unconditionally guarded before any request.
 - The [requirement-by-requirement review](readiness-review.md) maps all 80
-  requirements and 152 scenarios to evidence or explicit restrictions. Real-host
+  requirements and the original 152 scenarios, with an addendum for the four
+  functions-directory scenarios (156 total), to evidence or explicit restrictions. Real-host
   acquisition is still a completion blocker; live coverage is partial and the
   audit-dependent code case has not passed.
 
@@ -112,7 +154,7 @@ under ignored `dist/candidate-v1.0.0/`. `CONVEX_BUILD_TARGETS` may select a vali
 comma-separated subset. Cross compilation is not a substitute for native
 management/CLI/process execution in the matrix.
 
-## Configured repository and unpublished candidate
+## Distribution identity
 
 The authorized repository is
 [`l3dotdev/pulumi-convex`](https://github.com/l3dotdev/pulumi-convex), default
@@ -136,26 +178,62 @@ and intended workflow identity; these metadata are **not a signed attestation**.
 The manually dispatched `.github/workflows/candidate.yml` is restricted to this
 repository's `main` branch and uploads unpublished SDK/plugin artifacts. It
 cannot create a tag, GitHub release, npm publication or provenance attestation.
-Actual npm publishing/provenance authorization remains a later explicit step.
+Its metadata must not be described as npm provenance or a signed attestation.
+The initial manual publication does not promise either.
 
-## Still needed before distribution
+## Publication order
 
-1. Confirmation of the first release version and npm publishing authority.
-2. Once separately authorized and ready, actual GitHub candidate assets followed
-   by clean acquisition from that host. The loopback metadata/acquisition
-   fixtures already pass; real hosted acquisition is **NOT RUN**.
-3. Explicitly decide the disposition of the Pro-only audit observation on a free
-   account; do not weaken the check or relabel the failed attempt. The separately
-   authorized base-code run adds lifecycle evidence without claiming audit
-   validation. Actual live Pulumi engine/code convergence is still unverified.
-   Other live subsets may remain NOT RUN, but must never be counted as passes.
+1. Resolve the license-file packaging issue and select the final clean source
+   revision. Require successful five-platform verification for that revision,
+   then build/collect the matching archives and SDK tarball. Review manifests,
+   byte counts, checksums, native probes and packed contents; preserve evidence.
+2. Recheck npm identity/scope rights, registry version availability, GitHub
+   permissions and absence of an existing `v1.0.0` tag/release. Keep any npm
+   2FA prompt interactive; never save a one-time code or token in source.
+3. Create the GitHub `v1.0.0` tag/release targeting the selected commit and upload
+   the five platform archives plus `SHA256SUMS`. Use the reviewed
+   [release notes](release-notes-v1.0.0.md). Do not upload live credentials,
+   acceptance directories or whole CI evidence bundles.
+4. Download the actual hosted archives and compare them against the reviewed
+   checksums. With an empty `PULUMI_HOME`, no ambient plugin, no Go in the child
+   PATH and **no download-URL overrides**, verify the real host using the
+   packed SDK's plugin metadata and a safe engine preview. Keep the backend
+   local and avoid any live Convex mutation. Platform-specific execution claims
+   require native runs; downloading all archives on Windows does not execute
+   the Linux/macOS binaries. Record actual results before completing task 13.4.
+5. Only after real-host acquisition succeeds, publish the **reviewed tarball**,
+   not a freshly repacked working directory:
+
+   ```sh
+   npm publish dist/candidate-v1.0.0/l3dev-pulumi-convex-1.0.0.tgz --access public --registry=https://registry.npmjs.org
+   ```
+
+6. Check registry name/version/dist-tag/integrity and installation of the actual
+   registry package in a fresh consumer. Verify native acquisition and a safe
+   preview again, retain results, and then update release status/evidence.
+
+If a stage fails, stop there. In particular, a failed GitHub acquisition must not
+be followed by npm publication. Do not overwrite already published bytes or
+blindly retry an ambiguous publish; inspect GitHub/npm state first.
+
+## Verification limits to retain
+
+- The Pro-only audit-dependent code/dry-run attempt remains failed with HTTP 403.
+  The separately authorized base-code lifecycle passed; it does not establish
+  the missing audit observations.
+- Actual **live** Pulumi-engine/code convergence remains unverified. The passing
+  engine suites use controlled offline backends/runners.
+- Restricted team creation remains unconditionally disabled. Other live subsets
+  may remain NOT RUN and must not be counted as passes.
+- Windows race checks remain NOT RUN. Candidate metadata is not a signed
+  attestation. The earlier failed runs remain recorded as failures.
+
+## Historical availability check
 
 An unauthenticated read of
 `https://registry.npmjs.org/@l3dev%2fpulumi-convex` on
 **2026-12-29 at 22:32 UTC** returned HTTP 404 (no package document). That establishes
-neither npm scope ownership nor publish rights, and does not authorize a tag or
-publication. The configured repository returned HTTP 200 and its `v1.0.0`
-release API returned HTTP 404 at the same check. Host identity is now configured;
-unpublished assets, permissions and remaining verification still block release
-readiness. The npm observation is recorded in
+neither npm scope ownership nor publish rights. The configured repository
+returned HTTP 200 and its `v1.0.0` release API returned HTTP 404 at the same
+check. The earlier observation is preserved in
 `provider/api/evidence/npm-publication-history.json`.
