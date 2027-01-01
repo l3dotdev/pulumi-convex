@@ -1,19 +1,28 @@
 # Release runbook
 
-## Next release: v1.1.0 (GitHub assets only)
+## Published v1.1.0 (GitHub assets only)
 
-The reviewed candidate version is now `1.1.0`. Publication is pending successful
-GitHub verification of the version-aligned source commit on all five native
-platforms. Use the [v1.1.0 release notes](release-notes-v1.1.0.md); do not relabel
-the earlier `1.0.0` archives or treat their verification as a `1.1.0` build.
+[GitHub v1.1.0](https://github.com/l3dotdev/pulumi-convex/releases/tag/v1.1.0)
+is published from `2ee242e84cf91b26764f194b51251e40ddcaa409`, after
+[Offline verification 53146652590](https://github.com/l3dotdev/pulumi-convex/actions/runs/53146652590)
+passed on all five native platforms. See the
+[v1.1.0 release notes](release-notes-v1.1.0.md).
 
-Publish the five matching native archives, the reviewed SDK tarball,
-`SHA256SUMS`, canonical `LICENSE`, and source-attributed release manifest to the
-GitHub release. Verify the downloaded assets and real-host plugin acquisition
-before recording publication as verified. The SDK tarball is included for later
-manual npm publication; **do not run `npm publish` or change npm dist-tags** as
-part of this GitHub-only release. No additional live Convex operations are
-authorized.
+The nine assets include the five unchanged native CI archives, the independently
+tested matching SDK tarball, `SHA256SUMS`, canonical `LICENSE`, and source-attributed
+release manifest. GitHub's uploaded asset sizes and SHA-256 digests match the
+reviewed local payloads. Local release files are under ignored
+`dist/release-v1.1.0/`.
+
+All nine public downloads and uncached Windows x64 hosted SDK/plugin acquisition,
+a safe engine preview, native binary/version matching, and checksum checks
+**passed**. See the [v1.1.0 distribution verification](release-verification-v1.1.0.md)
+for source identity, payload hashes, timing, and verification limits.
+
+The SDK tarball is included for later manual npm publication by the maintainer.
+**No npm publication or dist-tag change was performed for v1.1.0.** Publish only
+the reviewed tarball, not a newly repacked directory, after reviewing the hosted
+acquisition evidence. No additional live Convex operations are authorized.
 
 ## Published v1.0.0 history
 

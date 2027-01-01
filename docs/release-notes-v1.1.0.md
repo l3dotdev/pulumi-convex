@@ -40,7 +40,7 @@ and [default-variable recovery](https://github.com/l3dotdev/pulumi-convex/blob/v
 
 ## GitHub assets only
 
-This release is intended to contain native provider archives for Windows x64
+This release contains native provider archives for Windows x64
 and Linux/macOS x64 and arm64, checksums, a source-attributed manifest, the MIT
 license, and the matching SDK tarball. npm publication is deferred to the
 maintainer; this release does not claim `@l3dev/pulumi-convex@1.1.0` is available
@@ -52,8 +52,10 @@ native provider from this GitHub release.
 
 ## Verification scope and limitations
 
-Publication requires successful GitHub offline verification on all five native
-platforms for the version-aligned source. Fixture-backed engine coverage includes
+[GitHub offline verification](https://github.com/l3dotdev/pulumi-convex/actions/runs/53146652590)
+passed on all five native platforms for source
+`2ee242e84cf91b26764f194b51251e40ddcaa409`. Linux/macOS native race checks passed;
+the Windows CI race step was skipped. Fixture-backed engine coverage includes
 100-resource convergence, refresh and unchanged reapply, partial batch outcomes,
 and restart-safe propagation recovery. See the
 [bulk verification map](https://github.com/l3dotdev/pulumi-convex/blob/v1.1.0/docs/bulk-verification.md).
