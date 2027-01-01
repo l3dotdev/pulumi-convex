@@ -60,9 +60,17 @@ export class DefaultEnvironmentVariable extends pulumi.CustomResource {
      */
     declare public /*out*/ readonly metadataComplete: pulumi.Output<boolean>;
     /**
+     * Unresolved upsert evidence: defaultPending or propagationUncertain. Absent when no pending outcome remains. Matching default metadata never proves an uncertain rollout was submitted.
+     */
+    declare public /*out*/ readonly mutationOutcome: pulumi.Output<string | undefined>;
+    /**
      * Exact nonempty variable name. Names are metadata; never put a secret value in this field or in an import ID.
      */
     declare public readonly name: pulumi.Output<string>;
+    /**
+     * Secret intended upsert value retained only while an ambiguous mutation needs reconciliation.
+     */
+    declare public /*out*/ readonly pendingValue: pulumi.Output<string | undefined>;
     /**
      * Owning project ID as a canonical nonnegative decimal int64 string.
      */
@@ -101,16 +109,20 @@ export class DefaultEnvironmentVariable extends pulumi.CustomResource {
             resourceInputs["projectId"] = args?.projectId;
             resourceInputs["value"] = args?.value ? pulumi.secret(args.value) : undefined;
             resourceInputs["metadataComplete"] = undefined /*out*/;
+            resourceInputs["mutationOutcome"] = undefined /*out*/;
+            resourceInputs["pendingValue"] = undefined /*out*/;
         } else {
             resourceInputs["applyToExistingDeployments"] = undefined /*out*/;
             resourceInputs["deploymentType"] = undefined /*out*/;
             resourceInputs["metadataComplete"] = undefined /*out*/;
+            resourceInputs["mutationOutcome"] = undefined /*out*/;
             resourceInputs["name"] = undefined /*out*/;
+            resourceInputs["pendingValue"] = undefined /*out*/;
             resourceInputs["projectId"] = undefined /*out*/;
             resourceInputs["value"] = undefined /*out*/;
         }
         opts = pulumi.mergeOptions(utilities.resourceOptsDefaults(), opts);
-        const secretOpts = { additionalSecretOutputs: ["value"] };
+        const secretOpts = { additionalSecretOutputs: ["pendingValue", "value"] };
         opts = pulumi.mergeOptions(opts, secretOpts);
         super(DefaultEnvironmentVariable.__pulumiType, name, resourceInputs, opts);
     }

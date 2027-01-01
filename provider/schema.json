@@ -1483,9 +1483,18 @@
           "type": "boolean",
           "description": "Whether a complete, unambiguous filtered management read confirmed the tuple. This does not prove running deployments have adopted the default."
         },
+        "mutationOutcome": {
+          "type": "string",
+          "description": "Unresolved upsert evidence: defaultPending or propagationUncertain. Absent when no pending outcome remains. Matching default metadata never proves an uncertain rollout was submitted."
+        },
         "name": {
           "type": "string",
           "description": "Exact nonempty variable name. Names are metadata; never put a secret value in this field or in an import ID."
+        },
+        "pendingValue": {
+          "type": "string",
+          "description": "Secret intended upsert value retained only while an ambiguous mutation needs reconciliation.",
+          "secret": true
         },
         "projectId": {
           "type": "string",

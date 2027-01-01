@@ -93,3 +93,27 @@ func TestDefaultVariableProtocolSecretsUnknownsAndPartialState(t *testing.T) {
 		t.Fatal("update preview substituted old secret or performed a write")
 	}
 }
+
+func TestDefaultVariableProtocolUncertainWriteCheckpoint(t *testing.T) {
+	t.Parallel()
+	fixture := testutil.NewAPI(t)
+	service := testutil.NewDefaultVariables(t, fixture)
+	zero := 0
+	service.SetBehavior(testutil.DefaultVariableBehavior{Status: 500, ApplyLimit: &zero, ReadStatus: 403})
+	server := protocolServer(t, fixture)
+	inputs := property.NewMap(map[string]property.Value{
+		"projectId": property.New("1"), "deploymentType": property.New("prod"),
+		"name": property.New("CONFIG"), "value": property.New("pending-value-secret"),
+	})
+	checked, err := server.Check(p.CheckRequest{Urn: defaultVariableURN, Inputs: inputs})
+	if err != nil || len(checked.Failures) != 0 {
+		t.Fatal(err)
+	}
+	created, err := server.Create(p.CreateRequest{Urn: defaultVariableURN, Properties: checked.Inputs})
+	if err == nil || created.PartialState == nil || created.ID != "v1/default-variable/1/prod/CONFIG" ||
+		created.Properties.Get("mutationOutcome").AsString() != "defaultPending" ||
+		!created.Properties.Get("pendingValue").IsSecret() || !created.Properties.Get("value").IsSecret() ||
+		strings.Contains(err.Error(), "pending-value-secret") || fixture.WriteCount() != 1 {
+		t.Fatalf("uncertain-write checkpoint lost identity, intent, or secrecy: %v", err)
+	}
+}

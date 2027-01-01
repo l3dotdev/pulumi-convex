@@ -22,12 +22,12 @@
 
 ## 4. Ambiguous-outcome recovery and checkpoint state
 
-- [ ] 4.1 Add bounded exact-tuple reconciliation for ambiguous default-only creates and updates without a second mutation; verify applied-then-500, delayed visibility, mismatch, absent tuple, forbidden read, pagination ambiguity, deadline, and cancellation tests obey the five-read/five-second outer budget and normal shared admission.
-- [ ] 4.2 Return known identity plus partial recovery metadata for unresolved dispatched creates/updates and add optional `mutationOutcome` and secret `pendingValue` outputs; verify protocol tests retain IDs and last confirmed update values, keep pending values secret, and do not manufacture state for work canceled before dispatch.
-- [ ] 4.3 Teach Diff, Read, and Update to reconcile pending intent, preserve temporarily absent pending tuples, clear confirmed default-only recovery, and handle old checkpoints without invented evidence; verify no-change recovery sends no write and a confirmed missing parent remains distinguishable from transient absence.
-- [ ] 4.4 Separate uncertain propagation submission from accepted submission with failed metadata reads; verify matching values and unchanged reapply never clear or replay uncertain rollout intent, while existing accepted-submission recovery tests continue to pass.
-- [ ] 4.5 Implement the explicit disable-propagation acknowledgement transition without issuing or canceling a rollout; verify tests require a checkpointed false-to-true transition for a subsequent deliberate submission and retain guidance about possible earlier rollout execution.
-- [ ] 4.6 Document default-only recovery, propagation acknowledgement, Delete RPC limitations, and downgrade cautions; regenerate output schema/SDK and verify protocol/schema tests plus `pnpm generate:check` preserve tuple IDs, optional-field compatibility, and secret annotations.
+- [x] 4.1 Add bounded exact-tuple reconciliation for ambiguous default-only creates and updates without a second mutation; verify applied-then-500, delayed visibility, mismatch, absent tuple, forbidden read, pagination ambiguity, deadline, and cancellation tests obey the five-read/five-second outer budget and normal shared admission.
+- [x] 4.2 Return known identity plus partial recovery metadata for unresolved dispatched creates/updates and add optional `mutationOutcome` and secret `pendingValue` outputs; verify protocol tests retain IDs and last confirmed update values, keep pending values secret, and do not manufacture state for work canceled before dispatch.
+- [x] 4.3 Teach Diff, Read, and Update to reconcile pending intent, preserve temporarily absent pending tuples, clear confirmed default-only recovery, and handle old checkpoints without invented evidence; verify no-change recovery sends no write and a confirmed missing parent remains distinguishable from transient absence.
+- [x] 4.4 Separate uncertain propagation submission from accepted submission with failed metadata reads; verify matching values and unchanged reapply never clear or replay uncertain rollout intent, while existing accepted-submission recovery tests continue to pass.
+- [x] 4.5 Implement the explicit disable-propagation acknowledgement transition without issuing or canceling a rollout; verify tests require a checkpointed false-to-true transition for a subsequent deliberate submission and retain guidance about possible earlier rollout execution.
+- [x] 4.6 Document default-only recovery, propagation acknowledgement, Delete RPC limitations, and downgrade cautions; regenerate output schema/SDK and verify protocol/schema tests plus `pnpm generate:check` preserve tuple IDs, optional-field compatibility, and secret annotations.
 
 ## 5. Evidence-gated default-only micro-batching
 

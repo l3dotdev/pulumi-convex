@@ -29,7 +29,9 @@ type DefaultEnvironmentVariableArgs struct {
 
 type DefaultEnvironmentVariableState struct {
 	DefaultEnvironmentVariableArgs
-	MetadataComplete bool `pulumi:"metadataComplete"`
+	MetadataComplete bool    `pulumi:"metadataComplete"`
+	MutationOutcome  *string `pulumi:"mutationOutcome,optional"`
+	PendingValue     *string `pulumi:"pendingValue,optional" provider:"secret"`
 }
 
 func (variable *DefaultEnvironmentVariable) Annotate(a infer.Annotator) {
@@ -48,6 +50,8 @@ func (args *DefaultEnvironmentVariableArgs) Annotate(a infer.Annotator) {
 
 func (state *DefaultEnvironmentVariableState) Annotate(a infer.Annotator) {
 	a.Describe(&state.MetadataComplete, "Whether a complete, unambiguous filtered management read confirmed the tuple. This does not prove running deployments have adopted the default.")
+	a.Describe(&state.MutationOutcome, "Unresolved upsert evidence: defaultPending or propagationUncertain. Absent when no pending outcome remains. Matching default metadata never proves an uncertain rollout was submitted.")
+	a.Describe(&state.PendingValue, "Secret intended upsert value retained only while an ambiguous mutation needs reconciliation.")
 }
 
 func (*DefaultEnvironmentVariable) WireDependencies(f infer.FieldSelector, args *DefaultEnvironmentVariableArgs, state *DefaultEnvironmentVariableState) {
@@ -60,6 +64,10 @@ func (*DefaultEnvironmentVariable) WireDependencies(f infer.FieldSelector, args 
 	f.OutputField(&state.MetadataComplete).DependsOn(project, kind, name)
 	f.OutputField(&state.MetadataComplete).NeverSecret()
 	f.OutputField(&state.ApplyToExistingDeployments).DependsOn(f.InputField(&args.ApplyToExistingDeployments))
+	f.OutputField(&state.MutationOutcome).DependsOn(project, kind, name)
+	f.OutputField(&state.MutationOutcome).NeverSecret()
+	f.OutputField(&state.PendingValue).DependsOn(project, kind, name, value)
+	f.OutputField(&state.PendingValue).AlwaysSecret()
 }
 
 func (*DefaultEnvironmentVariable) Check(ctx context.Context, request infer.CheckRequest) (infer.CheckResponse[DefaultEnvironmentVariableArgs], error) {
@@ -111,6 +119,9 @@ func (*DefaultEnvironmentVariable) Diff(ctx context.Context, request infer.DiffR
 	if !request.State.MetadataComplete {
 		diff["metadataComplete"] = p.PropertyDiff{Kind: p.Update, InputDiff: false}
 	}
+	if request.State.MutationOutcome != nil {
+		diff["mutationOutcome"] = p.PropertyDiff{Kind: p.Update, InputDiff: false}
+	}
 	return infer.DiffResponse{HasChanges: len(diff) != 0, DetailedDiff: diff}, nil
 }
 
@@ -128,6 +139,16 @@ func (*DefaultEnvironmentVariable) Create(ctx context.Context, request infer.Cre
 		return infer.CreateResponse[DefaultEnvironmentVariableState]{}, err
 	}
 	if err := writeDefaultVariable(ctx, client, projectID, request.Inputs, nullable.NewNullableWithValue(request.Inputs.Value)); err != nil {
+		if uncertainDefaultVariable(err) && !request.Inputs.ApplyToExistingDeployments {
+			observed, confirmed, _ := recoverDefaultVariable(ctx, client, projectID, request.Inputs)
+			if confirmed {
+				return infer.CreateResponse[DefaultEnvironmentVariableState]{ID: id, Output: observed}, nil
+			}
+		}
+		if uncertainDefaultVariable(err) {
+			state = pendingDefaultVariable(state, request.Inputs)
+			return infer.CreateResponse[DefaultEnvironmentVariableState]{ID: id, Output: state}, partialDefaultVariable(err)
+		}
 		return infer.CreateResponse[DefaultEnvironmentVariableState]{}, err
 	}
 	response := infer.CreateResponse[DefaultEnvironmentVariableState]{ID: id, Output: state}
@@ -154,11 +175,23 @@ func (*DefaultEnvironmentVariable) Read(ctx context.Context, request infer.ReadR
 		return infer.ReadResponse[DefaultEnvironmentVariableArgs, DefaultEnvironmentVariableState]{}, err
 	}
 	state, exists, err := readDefaultVariable(ctx, client, projectID, args)
-	if isMissing(err) || err == nil && !exists {
+	if isMissing(err) {
 		return infer.ReadResponse[DefaultEnvironmentVariableArgs, DefaultEnvironmentVariableState]{}, nil
 	}
 	if err != nil {
 		return infer.ReadResponse[DefaultEnvironmentVariableArgs, DefaultEnvironmentVariableState]{}, err
+	}
+	if !exists {
+		if request.State.MutationOutcome == nil {
+			return infer.ReadResponse[DefaultEnvironmentVariableArgs, DefaultEnvironmentVariableState]{}, nil
+		}
+		// Absence in an existing project is not evidence that a pending write
+		// never committed. Keep the checkpointed intent for explicit recovery.
+		state = request.State
+		state.ProjectID, state.DeploymentType, state.Name = args.ProjectID, args.DeploymentType, args.Name
+		state.ApplyToExistingDeployments, state.MetadataComplete = args.ApplyToExistingDeployments, false
+	} else {
+		state = carryDefaultRecovery(state, request.State)
 	}
 	return infer.ReadResponse[DefaultEnvironmentVariableArgs, DefaultEnvironmentVariableState]{ID: request.ID, Inputs: state.DefaultEnvironmentVariableArgs, State: state}, nil
 }
@@ -174,8 +207,14 @@ func (*DefaultEnvironmentVariable) Update(ctx context.Context, request infer.Upd
 	if id != request.ID {
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{}, errors.New("default-variable identity changes require replacement")
 	}
+	if request.State.MutationOutcome != nil && *request.State.MutationOutcome == propagationUncertain &&
+		request.Inputs.ApplyToExistingDeployments {
+		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: request.State}, partialDefaultVariable(errors.New(
+			"propagation submission remains uncertain; set applyToExistingDeployments to false and apply to relinquish unresolved rollout intent. An earlier rollout may still run. After that checkpoint is saved, an explicit false-to-true change can submit a new rollout",
+		))
+	}
 	propagationActivated := request.Inputs.ApplyToExistingDeployments && !request.State.ApplyToExistingDeployments
-	if request.State.MetadataComplete && request.State.Value == request.Inputs.Value && !propagationActivated {
+	if request.State.MutationOutcome == nil && request.State.MetadataComplete && request.State.Value == request.Inputs.Value && !propagationActivated {
 		output := request.State
 		output.ApplyToExistingDeployments = request.Inputs.ApplyToExistingDeployments
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: output}, nil
@@ -189,11 +228,23 @@ func (*DefaultEnvironmentVariable) Update(ctx context.Context, request infer.Upd
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: request.State}, err
 	}
 	if exists && state.Value == request.Inputs.Value && !propagationActivated {
+		// For propagationUncertain with explicit policy=false this is the
+		// acknowledgement transition: clear local intent, never cancel/reissue
+		// an unobservable earlier rollout.
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: state}, nil
 	}
 	if err := writeDefaultVariable(ctx, client, projectID, request.Inputs, nullable.NewNullableWithValue(request.Inputs.Value)); err != nil {
+		if uncertainDefaultVariable(err) && !request.Inputs.ApplyToExistingDeployments {
+			observed, confirmed, _ := recoverDefaultVariable(ctx, client, projectID, request.Inputs)
+			if confirmed {
+				return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: observed}, nil
+			}
+		}
 		output := request.State
 		output.MetadataComplete = false
+		if uncertainDefaultVariable(err) {
+			output = pendingDefaultVariable(output, request.Inputs)
+		}
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: output}, partialDefaultVariable(err)
 	}
 	output := DefaultEnvironmentVariableState{DefaultEnvironmentVariableArgs: request.Inputs}
