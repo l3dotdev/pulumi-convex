@@ -1,7 +1,7 @@
 {
   "name": "convex",
   "displayName": "Convex",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Native Convex Management API resources and explicit workspace code deployment.",
   "keywords": [
     "pulumi",

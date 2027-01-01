@@ -1,5 +1,22 @@
 # Release runbook
 
+## Next release: v1.1.0 (GitHub assets only)
+
+The reviewed candidate version is now `1.1.0`. Publication is pending successful
+GitHub verification of the version-aligned source commit on all five native
+platforms. Use the [v1.1.0 release notes](release-notes-v1.1.0.md); do not relabel
+the earlier `1.0.0` archives or treat their verification as a `1.1.0` build.
+
+Publish the five matching native archives, the reviewed SDK tarball,
+`SHA256SUMS`, canonical `LICENSE`, and source-attributed release manifest to the
+GitHub release. Verify the downloaded assets and real-host plugin acquisition
+before recording publication as verified. The SDK tarball is included for later
+manual npm publication; **do not run `npm publish` or change npm dist-tags** as
+part of this GitHub-only release. No additional live Convex operations are
+authorized.
+
+## Published v1.0.0 history
+
 **GitHub v1.0.0 and @l3dev/pulumi-convex@1.0.0 are published and verified.**
 The npm `latest` tag points to `1.0.0`.
 See the [distribution verification record](release-verification.md) for exact

@@ -38,7 +38,7 @@ func TestSDKGenerationMetadataDeterminismAndOfflineLoader(t *testing.T) {
 	if err := json.Unmarshal(first["package.json"], &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if manifest.Name != "@l3dev/pulumi-convex" || manifest.Version != "1.0.0" ||
+	if manifest.Name != "@l3dev/pulumi-convex" || manifest.Version != "1.1.0" ||
 		manifest.Main != "bin/index.js" || manifest.Types != "bin/index.d.ts" || manifest.Pulumi.Name != "convex" ||
 		!reflect.DeepEqual(manifest.Files, []string{"bin", "README.md", "LICENSE"}) ||
 		manifest.Pulumi.Version != manifest.Version || !manifest.Pulumi.Resource || len(manifest.Dependencies) != 1 ||

@@ -29,12 +29,12 @@
     "name": "convex",
     "resource": true,
     "server": "https://github.com/l3dotdev/pulumi-convex/releases/download/v${VERSION}",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "repository": "https://github.com/l3dotdev/pulumi-convex",
   "scripts": {
     "build": "tsc"
   },
   "types": "bin/index.d.ts",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

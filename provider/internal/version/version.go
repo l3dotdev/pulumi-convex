@@ -3,6 +3,6 @@ package version
 
 const Name = "convex"
 
-// Version is overridden by release builds using -ldflags. The scaffold's version
-// is retained until publication history and the first release are confirmed.
-var Version = "1.0.0"
+// Version is overridden by release builds using -ldflags and kept aligned with
+// the reviewed candidate version for local builds and generated SDK metadata.
+var Version = "1.1.0"

@@ -9,7 +9,7 @@ func TestReviewedReleaseIdentityAndMissingInputRejection(t *testing.T) {
 	t.Parallel()
 	config, err := Load()
 	if err != nil || config.Repository != "https://github.com/l3dotdev/pulumi-convex" ||
-		config.CandidateVersion != "1.0.0" || config.PluginDownloadURL != config.Repository+"/releases/download/v${VERSION}" {
+		config.CandidateVersion != "1.1.0" || config.PluginDownloadURL != config.Repository+"/releases/download/v${VERSION}" {
 		t.Fatal("reviewed distribution metadata changed", err)
 	}
 	for _, field := range []string{"schemaVersion", "candidateVersion", "repository", "pluginDownloadURL", "npmPackage", "provenanceWorkflow", "defaultBranch"} {
