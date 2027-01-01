@@ -55,6 +55,17 @@ Object.defineProperty(exports, "insecureDevelopment", {
 });
 
 /**
+ * Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider.
+ */
+export declare const maxConcurrentRequests: number | undefined;
+Object.defineProperty(exports, "maxConcurrentRequests", {
+    get() {
+        return __config.getObject<number>("maxConcurrentRequests");
+    },
+    enumerable: true,
+});
+
+/**
  * Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed.
  */
 export declare const maxRetries: number | undefined;
@@ -72,6 +83,17 @@ export declare const requestTimeoutSeconds: number | undefined;
 Object.defineProperty(exports, "requestTimeoutSeconds", {
     get() {
         return __config.getObject<number>("requestTimeoutSeconds");
+    },
+    enumerable: true,
+});
+
+/**
+ * Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota.
+ */
+export declare const requestsPerSecond: number | undefined;
+Object.defineProperty(exports, "requestsPerSecond", {
+    get() {
+        return __config.getObject<number>("requestsPerSecond");
     },
     enumerable: true,
 });

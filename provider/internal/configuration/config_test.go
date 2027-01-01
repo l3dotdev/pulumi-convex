@@ -3,6 +3,7 @@ package configuration
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -55,6 +56,7 @@ func TestCheckConfigDefaultsAndPrecedence(t *testing.T) {
 	for key, expected := range map[string]float64{
 		"requestTimeoutSeconds": 60, "maxRetries": 3,
 		"retryMinDelayMilliseconds": 100, "retryMaxDelayMilliseconds": 5000,
+		"maxConcurrentRequests": 5, "requestsPerSecond": 5,
 	} {
 		if explicit.Inputs.Get(key).AsNumber() != expected {
 			t.Fatalf("incorrect default for %s", key)
@@ -85,6 +87,7 @@ func TestConfigUnknownsNeverUseEnvironmentOrOldClient(t *testing.T) {
 	for _, field := range []string{
 		"accessToken", "endpoint", "teamId", "credentialContext", "requestTimeoutSeconds",
 		"insecureDevelopment", "maxRetries", "retryMinDelayMilliseconds", "retryMaxDelayMilliseconds",
+		"maxConcurrentRequests", "requestsPerSecond",
 	} {
 		inputs := baseInputs().Set(field, property.New(property.Computed))
 		checked, err := provider.CheckConfig(context.Background(), p.CheckRequest{Inputs: inputs})
@@ -128,6 +131,10 @@ func TestInvalidConfigIsSafeAndDoesNotFallBack(t *testing.T) {
 		{"requestTimeoutSeconds", property.New(float64(0))}, {"requestTimeoutSeconds", property.New("sentinel-secret")},
 		{"retryMinDelayMilliseconds", property.New(float64(0))}, {"retryMaxDelayMilliseconds", property.New(float64(1))},
 		{"insecureDevelopment", property.New("sentinel-secret")}, {"insecureDevelopment", property.New(float64(1))},
+		{"maxConcurrentRequests", property.New(float64(0))}, {"maxConcurrentRequests", property.New(1.5)},
+		{"maxConcurrentRequests", property.New(float64(65))}, {"requestsPerSecond", property.New(0.01)},
+		{"requestsPerSecond", property.New(math.Inf(1))}, {"requestsPerSecond", property.New(math.NaN())},
+		{"requestsPerSecond", property.New(float64(101))},
 	} {
 		checked, err := provider.CheckConfig(context.Background(), p.CheckRequest{Inputs: baseInputs().Set(fixture.key, fixture.value)})
 		if err != nil || len(checked.Failures) == 0 {
@@ -156,6 +163,8 @@ func TestLegacyConfigScalarStrings(t *testing.T) {
 	inputs := baseInputs().
 		Set("maxRetries", property.New("0")).
 		Set("requestTimeoutSeconds", property.New("12.5")).
+		Set("maxConcurrentRequests", property.New("2")).
+		Set("requestsPerSecond", property.New("1.5")).
 		Set("insecureDevelopment", property.New("true"))
 	checked, err := runtime.Check(context.Background(), p.CheckRequest{Inputs: inputs})
 	if err != nil || len(checked.Failures) != 0 || !checked.Inputs.Get("insecureDevelopment").IsBool() ||
@@ -166,7 +175,8 @@ func TestLegacyConfigScalarStrings(t *testing.T) {
 		t.Fatal(err)
 	}
 	config := runtime.Config()
-	if config.MaxRetries != 0 || config.RequestTimeoutSeconds != 12.5 {
+	if config.MaxRetries != 0 || config.RequestTimeoutSeconds != 12.5 ||
+		config.MaxConcurrentRequests != 2 || config.RequestsPerSecond != 1.5 {
 		t.Fatal("checked runtime configuration was not retained")
 	}
 }
@@ -248,6 +258,11 @@ func TestConfigurationSchemaAndCredentialEnum(t *testing.T) {
 		!enumRegistered {
 		t.Fatal("configuration schema lacks token secrecy, documentation, or credential context enum")
 	}
+	for _, field := range []string{"maxConcurrentRequests", "requestsPerSecond"} {
+		if schema.InputProperties[field].Description == "" {
+			t.Fatalf("missing scheduling configuration schema: %s", field)
+		}
+	}
 	runtime := New(noEnvironment)
 	if _, err := runtime.Client(); err == nil {
 		t.Fatal("unconfigured runtime returned a client")
@@ -264,5 +279,26 @@ func TestConfigurationSchemaAndCredentialEnum(t *testing.T) {
 	diff, err := runtime.Diff(context.Background(), p.DiffRequest{State: inputs, Inputs: inputs.Delete("teamId")})
 	if err != nil || diff.DetailedDiff["teamId"].Kind != p.DeleteReplace {
 		t.Fatal("removed team default did not replace provider configuration")
+	}
+}
+
+func TestReconfigurationUsesIndependentClientSnapshot(t *testing.T) {
+	t.Parallel()
+	runtime := New(noEnvironment)
+	if err := runtime.Configure(t.Context(), p.ConfigureRequest{Args: baseInputs()}); err != nil {
+		t.Fatal(err)
+	}
+	first, err := runtime.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := runtime.Configure(t.Context(), p.ConfigureRequest{
+		Args: baseInputs().Set("accessToken", property.New("other-token")).Set("requestsPerSecond", property.New(float64(10))),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	second, err := runtime.Client()
+	if err != nil || first == second || runtime.Config().RequestsPerSecond != 10 {
+		t.Fatal("reconfiguration reused the previous client's credentials or scheduling state")
 	}
 }

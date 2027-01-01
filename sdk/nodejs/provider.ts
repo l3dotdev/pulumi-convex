@@ -57,8 +57,10 @@ export class Provider extends pulumi.ProviderResource {
             resourceInputs["credentialContext"] = args?.credentialContext;
             resourceInputs["endpoint"] = args?.endpoint;
             resourceInputs["insecureDevelopment"] = pulumi.output(args?.insecureDevelopment).apply(JSON.stringify);
+            resourceInputs["maxConcurrentRequests"] = pulumi.output(args?.maxConcurrentRequests).apply(JSON.stringify);
             resourceInputs["maxRetries"] = pulumi.output(args?.maxRetries).apply(JSON.stringify);
             resourceInputs["requestTimeoutSeconds"] = pulumi.output(args?.requestTimeoutSeconds).apply(JSON.stringify);
+            resourceInputs["requestsPerSecond"] = pulumi.output(args?.requestsPerSecond).apply(JSON.stringify);
             resourceInputs["retryMaxDelayMilliseconds"] = pulumi.output(args?.retryMaxDelayMilliseconds).apply(JSON.stringify);
             resourceInputs["retryMinDelayMilliseconds"] = pulumi.output(args?.retryMinDelayMilliseconds).apply(JSON.stringify);
             resourceInputs["teamId"] = args?.teamId;
@@ -91,6 +93,10 @@ export interface ProviderArgs {
      */
     insecureDevelopment?: pulumi.Input<boolean | undefined>;
     /**
+     * Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider.
+     */
+    maxConcurrentRequests?: pulumi.Input<number | undefined>;
+    /**
      * Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed.
      */
     maxRetries?: pulumi.Input<number | undefined>;
@@ -98,6 +104,10 @@ export interface ProviderArgs {
      * Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60.
      */
     requestTimeoutSeconds?: pulumi.Input<number | undefined>;
+    /**
+     * Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota.
+     */
+    requestsPerSecond?: pulumi.Input<number | undefined>;
     /**
      * Maximum retry delay in milliseconds (1–60000). Defaults to 5000 and must be at least the base.
      */

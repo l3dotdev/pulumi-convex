@@ -9,10 +9,10 @@
 ## 2. Shared admission control and configuration
 
 - [ ] 2.1 Add validated `maxConcurrentRequests`, `requestsPerSecond`, and `defaultVariableBatchSize` configuration/options with the defaults and evidence gate in `design.md`; verify config tests cover defaults, explicit providers, strings, nonfinite/out-of-range values, unknown preview values, and zero network access during checks.
-- [ ] 2.2 Implement per-client admission with paced FIFO-ready starts and permits held through response closure; verify management tests cover 100+ waiters, bodyless/error paths, exactly-once close, retry re-admission, no permit held during backoff, and independent providers.
-- [ ] 2.3 Integrate 429 shared cooldown and bounded raw-call contexts while preserving `Call` deadlines; verify seconds/date guidance, malformed/missing guidance, concurrent cooldown extension, guidance beyond the retry maximum, and expiration without early dispatch.
-- [ ] 2.4 Preserve reviewed unsent-versus-dispatched evidence through guarded-client errors, `Decode`, and `Call`; verify cancellation before admission/dispatch sends nothing and is not uncertain, whereas cancellation after dispatch remains uncertain, with no secret diagnostics or leaked permits.
-- [ ] 2.5 Update `docs/configuration.md` and `docs/management-client.md`, regenerate provider schema and SDK inputs, and verify `pnpm generate:check`, configuration/schema tests, and documentation agree that limits are provider defaults rather than measured Convex quotas and that mutation retries remain disabled.
+- [x] 2.2 Implement per-client admission with paced FIFO-ready starts and permits held through response closure; verify management tests cover 100+ waiters, bodyless/error paths, exactly-once close, retry re-admission, no permit held during backoff, and independent providers.
+- [x] 2.3 Integrate 429 shared cooldown and bounded raw-call contexts while preserving `Call` deadlines; verify seconds/date guidance, malformed/missing guidance, concurrent cooldown extension, guidance beyond the retry maximum, and expiration without early dispatch.
+- [x] 2.4 Preserve reviewed unsent-versus-dispatched evidence through guarded-client errors, `Decode`, and `Call`; verify cancellation before admission/dispatch sends nothing and is not uncertain, whereas cancellation after dispatch remains uncertain, with no secret diagnostics or leaked permits.
+- [x] 2.5 Update `docs/configuration.md` and `docs/management-client.md`, regenerate provider schema and SDK inputs, and verify `pnpm generate:check`, configuration/schema tests, and documentation agree that limits are provider defaults rather than measured Convex quotas and that mutation retries remain disabled.
 
 ## 3. Per-project default-variable coordination
 

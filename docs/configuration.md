@@ -15,6 +15,8 @@ resource/invoke options. No process-wide environment is modified.
 | `retryMinDelayMilliseconds` | None                  | `100`; 1–60000                            |
 | `retryMaxDelayMilliseconds` | None                  | `5000`; at least the base, at most 60000  |
 | `credentialContext`         | None                  | `unknown`                                 |
+| `maxConcurrentRequests`     | None                  | `5`; integer 1–64, per provider           |
+| `requestsPerSecond`         | None                  | `5`; finite 0.1–100, paced starts         |
 
 Explicit values take precedence over environment defaults. An explicit empty
 token is invalid, not an invitation to use a different identity. Environment
@@ -34,6 +36,14 @@ unknown value cannot build a client from environment defaults or previous state.
 Known invalid values still fail checks. Changed provider configuration replaces
 the provider instance; unchanged checked inputs converge. Plugin version changes
 update the provider rather than being treated as a credential/endpoint replacement.
+
+Request limits apply to all Management API traffic, including invokes, retry
+attempts, and recovery reads. Concurrency includes open response bodies. Starts
+are paced without a large initial burst; queueing and shared HTTP 429 cooldown
+consume the existing logical operation timeout. These defaults are conservative
+provider controls, **not measured Convex quotas**. Separate providers do not
+share a scheduler, even when they use the same token. Large stacks may need a
+larger `requestTimeoutSeconds`; raising `maxRetries` never enables write replay.
 
 Configure a default provider with `pulumi config set --secret convex:accessToken`
 and `pulumi config set convex:teamId <decimal-id>`. For managed credentials also

@@ -49,9 +49,11 @@ func Call[T any](ctx context.Context, client *Client, key string,
 			return value, nil
 		}
 		if ctx.Err() != nil {
+			var failure *Failure
+			uncertain := errors.As(err, &failure) && failure.Uncertain
 			return zero, &Failure{
 				Operation: operation.Name, Kind: Canceled, cause: ctx.Err(),
-				Uncertain: operation.Method != http.MethodGet,
+				Uncertain: uncertain,
 			}
 		}
 		var failure *Failure

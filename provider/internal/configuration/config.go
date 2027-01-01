@@ -46,6 +46,8 @@ type Config struct {
 	MaxRetries                int                `pulumi:"maxRetries,optional"`
 	RetryMinDelayMilliseconds float64            `pulumi:"retryMinDelayMilliseconds,optional"`
 	RetryMaxDelayMilliseconds float64            `pulumi:"retryMaxDelayMilliseconds,optional"`
+	MaxConcurrentRequests     int                `pulumi:"maxConcurrentRequests,optional"`
+	RequestsPerSecond         float64            `pulumi:"requestsPerSecond,optional"`
 	CredentialContext         *CredentialContext `pulumi:"credentialContext,optional"`
 }
 
@@ -60,6 +62,8 @@ func (c *Config) Annotate(a infer.Annotator) {
 	a.Describe(&c.RetryMinDelayMilliseconds, "Exponential retry base in milliseconds (1–60000). Defaults to 100; equal jitter is applied.")
 	a.Describe(&c.RetryMaxDelayMilliseconds, "Maximum retry delay in milliseconds (1–60000). Defaults to 5000 and must be at least the base.")
 	a.Describe(&c.CredentialContext, "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership.")
+	a.Describe(&c.MaxConcurrentRequests, "Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider.")
+	a.Describe(&c.RequestsPerSecond, "Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota.")
 }
 
 type Runtime struct {
@@ -82,6 +86,8 @@ func New(lookup func(string) string) *Runtime {
 		"retryMinDelayMilliseconds": property.New(float64(100)),
 		"retryMaxDelayMilliseconds": property.New(float64(5000)),
 		"credentialContext":         property.New(string(Unknown)),
+		"maxConcurrentRequests":     property.New(float64(5)),
+		"requestsPerSecond":         property.New(float64(5)),
 	})
 	for field, environment := range map[string]string{
 		"accessToken": "CONVEX_ACCESS_TOKEN", "endpoint": "CONVEX_ENDPOINT", "teamId": "CONVEX_TEAM_ID",
@@ -235,8 +241,10 @@ func (c Config) options() management.Options {
 	return management.Options{
 		AccessToken: &c.AccessToken, Endpoint: &c.Endpoint, InsecureDevelopment: c.InsecureDevelopment,
 		Timeout: time.Duration(c.RequestTimeoutSeconds * float64(time.Second)), MaxRetries: &c.MaxRetries,
-		RetryMinDelay: time.Duration(c.RetryMinDelayMilliseconds * float64(time.Millisecond)),
-		RetryMaxDelay: time.Duration(c.RetryMaxDelayMilliseconds * float64(time.Millisecond)),
+		RetryMinDelay:         time.Duration(c.RetryMinDelayMilliseconds * float64(time.Millisecond)),
+		RetryMaxDelay:         time.Duration(c.RetryMaxDelayMilliseconds * float64(time.Millisecond)),
+		MaxConcurrentRequests: &c.MaxConcurrentRequests,
+		RequestsPerSecond:     &c.RequestsPerSecond,
 	}
 }
 
@@ -295,7 +303,7 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 			fail("insecureDevelopment", "must be a boolean")
 		}
 	}
-	var retries float64
+	var retries, concurrent float64
 	numbers := []struct {
 		key         string
 		min, max    float64
@@ -306,6 +314,8 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 		{"retryMinDelayMilliseconds", 1, 60000, false, &config.RetryMinDelayMilliseconds},
 		{"retryMaxDelayMilliseconds", 1, 60000, false, &config.RetryMaxDelayMilliseconds},
 		{"maxRetries", 0, 10, true, &retries},
+		{"maxConcurrentRequests", 1, 64, true, &concurrent},
+		{"requestsPerSecond", 0.1, 100, false, &config.RequestsPerSecond},
 	}
 	for _, field := range numbers {
 		value := inputs.Get(field.key)
@@ -330,6 +340,7 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 		*field.destination = value.AsNumber()
 	}
 	config.MaxRetries = int(retries)
+	config.MaxConcurrentRequests = int(concurrent)
 	if !inputs.Get("credentialContext").IsComputed() {
 		switch *config.CredentialContext {
 		case Unknown, PersonalAccessToken, TeamAccessToken, ProjectAccessToken, OAuth:
@@ -358,6 +369,12 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 		}
 		if inputs.Get("retryMaxDelayMilliseconds").IsComputed() {
 			validation.RetryMaxDelayMilliseconds = 60000
+		}
+		if inputs.Get("maxConcurrentRequests").IsComputed() {
+			validation.MaxConcurrentRequests = 5
+		}
+		if inputs.Get("requestsPerSecond").IsComputed() {
+			validation.RequestsPerSecond = 5
 		}
 		if _, err := management.ResolveConfig(validation.options(), func(string) string { return "" }); err != nil {
 			fail("", err.Error())

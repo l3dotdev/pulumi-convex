@@ -73,7 +73,8 @@ func Decode[T any](key string, response *http.Response, requestErr error) (T, er
 	failure := &Failure{Operation: operation.Name, Kind: Transport}
 	mutation := operation.Method != http.MethodGet && operation.Method != http.MethodHead
 	if requestErr != nil {
-		failure.Uncertain = mutation
+		var unsent *notDispatched
+		failure.Uncertain = mutation && !errors.As(requestErr, &unsent)
 		if errors.Is(requestErr, context.Canceled) {
 			failure.Kind, failure.cause = Canceled, context.Canceled
 		} else if errors.Is(requestErr, context.DeadlineExceeded) {

@@ -48,6 +48,10 @@
         "type": "boolean",
         "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
       },
+      "maxConcurrentRequests": {
+        "type": "integer",
+        "description": "Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider."
+      },
       "maxRetries": {
         "type": "integer",
         "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
@@ -55,6 +59,10 @@
       "requestTimeoutSeconds": {
         "type": "number",
         "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "requestsPerSecond": {
+        "type": "number",
+        "description": "Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota."
       },
       "retryMaxDelayMilliseconds": {
         "type": "number",
@@ -1083,6 +1091,10 @@
         "type": "boolean",
         "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
       },
+      "maxConcurrentRequests": {
+        "type": "integer",
+        "description": "Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider."
+      },
       "maxRetries": {
         "type": "integer",
         "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
@@ -1090,6 +1102,10 @@
       "requestTimeoutSeconds": {
         "type": "number",
         "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "requestsPerSecond": {
+        "type": "number",
+        "description": "Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota."
       },
       "retryMaxDelayMilliseconds": {
         "type": "number",
@@ -1122,6 +1138,10 @@
         "type": "boolean",
         "description": "Allow an HTTP fixture/development endpoint. Defaults to false; does not disable HTTPS certificate verification."
       },
+      "maxConcurrentRequests": {
+        "type": "integer",
+        "description": "Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider."
+      },
       "maxRetries": {
         "type": "integer",
         "description": "Maximum retries for individually catalogued safe reads (0–10). Defaults to 3. Mutations are never automatically replayed."
@@ -1129,6 +1149,10 @@
       "requestTimeoutSeconds": {
         "type": "number",
         "description": "Logical operation timeout including retries, in seconds (0.001–900). Defaults to 60."
+      },
+      "requestsPerSecond": {
+        "type": "number",
+        "description": "Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota."
       },
       "retryMaxDelayMilliseconds": {
         "type": "number",

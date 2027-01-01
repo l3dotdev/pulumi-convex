@@ -5,11 +5,13 @@ package management
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"path"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -19,13 +21,15 @@ import (
 const DefaultEndpoint = "https://api.convex.dev/v1"
 
 type Options struct {
-	AccessToken         *string
-	Endpoint            *string
-	InsecureDevelopment bool
-	Timeout             time.Duration
-	MaxRetries          *int
-	RetryMinDelay       time.Duration
-	RetryMaxDelay       time.Duration
+	AccessToken           *string
+	Endpoint              *string
+	InsecureDevelopment   bool
+	Timeout               time.Duration
+	MaxRetries            *int
+	RetryMinDelay         time.Duration
+	RetryMaxDelay         time.Duration
+	MaxConcurrentRequests *int
+	RequestsPerSecond     *float64
 	// Transport permits isolated TLS/fixture transports. The client always
 	// retains its own authentication and redirect policy.
 	Transport http.RoundTripper
@@ -38,6 +42,8 @@ type Config struct {
 	retries     int
 	retryMin    time.Duration
 	retryMax    time.Duration
+	concurrent  int
+	rate        float64
 }
 
 // ResolveConfig snapshots environment defaults without changing the process.
@@ -84,7 +90,20 @@ func ResolveConfig(options Options, lookup func(string) string) (Config, error) 
 		maximum < minimum || maximum > time.Minute {
 		return Config{}, errors.New("retry settings require 0–10 retries and 1ms <= minDelay <= maxDelay <= 1m")
 	}
-	return Config{accessToken: token, endpoint: base, timeout: timeout, retries: retries, retryMin: minimum, retryMax: maximum}, nil
+	concurrent, rate := 5, float64(5)
+	if options.MaxConcurrentRequests != nil {
+		concurrent = *options.MaxConcurrentRequests
+	}
+	if options.RequestsPerSecond != nil {
+		rate = *options.RequestsPerSecond
+	}
+	if concurrent < 1 || concurrent > 64 || math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0.1 || rate > 100 {
+		return Config{}, errors.New("request settings require 1–64 concurrent requests and 0.1–100 requests/second")
+	}
+	return Config{
+		accessToken: token, endpoint: base, timeout: timeout, retries: retries, retryMin: minimum, retryMax: maximum,
+		concurrent: concurrent, rate: rate,
+	}, nil
 }
 
 func validateEndpoint(endpoint string, insecure bool) (*url.URL, error) {
@@ -110,10 +129,11 @@ type Client struct {
 	// API builds typed requests. Its HTTP doer is always this guarded client.
 	// Handwritten operations must decode through Decode, not unbounded generated
 	// WithResponses helpers.
-	API    *api.Client
-	config Config
-	http   *http.Client
-	wait   func(context.Context, time.Duration) error
+	API       *api.Client
+	config    Config
+	http      *http.Client
+	wait      func(context.Context, time.Duration) error
+	admission *admission
 }
 
 func New(options Options) (*Client, error) {
@@ -126,8 +146,9 @@ func New(options Options) (*Client, error) {
 		transport = http.DefaultTransport.(*http.Transport).Clone()
 	}
 	client := &Client{
-		config: config,
-		wait:   waitForRetry,
+		config:    config,
+		wait:      waitForRetry,
+		admission: newAdmission(config.concurrent, config.rate),
 		http: &http.Client{
 			Transport: transport,
 			Timeout:   config.timeout,
@@ -151,13 +172,25 @@ func (c *Client) Do(request *http.Request) (*http.Response, error) {
 	if request == nil || request.URL == nil || request.URL.User != nil ||
 		!sameOrigin(request.URL, c.config.endpoint) || !withinBase(request.URL, c.config.endpoint) ||
 		(request.Host != "" && request.Host != request.URL.Host) {
-		return nil, errors.New("management API request is outside the configured endpoint")
+		return nil, &notDispatched{cause: errors.New("management API request is outside the configured endpoint")}
 	}
 	if operation, ok := request.Context().Value(operationContextKey{}).(operationContract); ok &&
 		!matchesOperation(request, c.config.endpoint.Path, operation) {
-		return nil, errOperationMismatch
+		return nil, &notDispatched{cause: errOperationMismatch}
 	}
-	copy := request.Clone(request.Context())
+	ctx, cancel := context.WithTimeout(request.Context(), c.config.timeout)
+	release, err := c.admission.acquire(ctx)
+	if err != nil {
+		cancel()
+		return nil, &notDispatched{cause: err}
+	}
+	var once sync.Once
+	finish := func() { once.Do(func() { release(); cancel() }) }
+	if err := ctx.Err(); err != nil {
+		finish()
+		return nil, &notDispatched{cause: err}
+	}
+	copy := request.Clone(ctx)
 	copy.Header.Set("Authorization", "Bearer "+c.config.accessToken)
 	copy.Header.Set("Accept", "application/json")
 	if copy.Method != http.MethodGet && copy.Method != http.MethodHead {
@@ -168,6 +201,7 @@ func (c *Client) Do(request *http.Request) (*http.Response, error) {
 	}
 	response, err := c.http.Do(copy)
 	if err != nil {
+		finish()
 		// net/http errors may contain URLs, query values, or custom transport
 		// text. Retain only cancellation identity, never the raw error.
 		if errors.Is(err, context.Canceled) {
@@ -177,6 +211,17 @@ func (c *Client) Do(request *http.Request) (*http.Response, error) {
 			return nil, context.DeadlineExceeded
 		}
 		return nil, errors.New("management API transport failed; a sent mutation may have an uncertain outcome")
+	}
+	if response.StatusCode == http.StatusTooManyRequests {
+		c.admission.throttle(response.Header.Get("Retry-After"), c.config.retryMin, c.config.retryMax)
+	}
+	if response.Body == nil || response.Body == http.NoBody {
+		finish()
+	} else {
+		body := &admittedBody{ReadCloser: response.Body}
+		stop := context.AfterFunc(ctx, finish)
+		body.finish = func() { stop(); finish() }
+		response.Body = body
 	}
 	return response, nil
 }

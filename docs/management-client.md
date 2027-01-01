@@ -50,6 +50,26 @@ the local delay bound, the call stops rather than retrying too early.
 The operation timeout covers all attempts, response reads, and backoff; both
 requests and waits respond to caller cancellation.
 
+## Shared admission control
+
+Each configured client owns a FIFO-ready admission queue. Request starts are
+paced by `requestsPerSecond` (default 5) and outstanding requests are limited by
+`maxConcurrentRequests` (default 5), including response-body consumption.
+Closing a body releases its permit exactly once; failed or canceled requests
+also release permits. Backoff does not hold a permit. Every retry and raw
+generated API request passes through the same guard.
+
+HTTP 429 updates a shared cooldown using valid Retry-After guidance, including
+guidance longer than the local retry delay maximum. Missing/malformed guidance
+uses bounded jittered backoff. Existing in-flight work is not recalled, and
+cooldown never authorizes mutation replay. HTTP 500 is a server failure, not
+proof of throttling.
+
+Queue waiting consumes the logical timeout; raw calls are also bounded. Work
+canceled before dispatch is not reported as a possibly committed mutation.
+Cancellation after dispatch remains conservative. Clients do not share quotas,
+credentials, or cooldown state across provider instances.
+
 ## Pagination and query filters
 
 Public list functions are single-page operations with explicit continuation
