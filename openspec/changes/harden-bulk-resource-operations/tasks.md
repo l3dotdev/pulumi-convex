@@ -39,11 +39,11 @@
 
 ## 6. Bulk Pulumi engine coverage
 
-- [ ] 6.1 Add an engine program creating at least 100 independent default-variable resources, exercising batching enabled and disabled; verify one apply, read-only refresh, mutation-free unchanged reapply, encrypted outputs/checkpoints, and preservation of unmanaged tuples at default request limits.
-- [ ] 6.2 Add engine cases where default-only changes commit before HTTP 500 and where only some batch entries become observable; verify committed entries recover in the same apply without duplicate changes and unresolved entries retain individual partial identities and encrypted pending values.
-- [ ] 6.3 Add engine coverage for provider restart/refresh/reapply of uncertain propagation, explicit acknowledgement, and accepted submission followed by failed reads; verify no hidden rollout replay and correct pending-state preservation in actual checkpoints.
-- [ ] 6.4 Extend bulk fixture verification to record request counts, pacing, open-request maxima, queue cancellation, and single-project serialization; verify the recorded evidence distinguishes request reduction from rate-limit protection without asserting a real Convex quota.
-- [ ] 6.5 Update `docs/testing.md` and relevant recovery examples with the offline bulk/500 scenarios and safe tuning; verify documented commands target fixtures and do not require or create live infrastructure.
+- [x] 6.1 Add an engine program creating at least 100 independent default-variable resources, exercising batching enabled and disabled; verify one apply, read-only refresh, mutation-free unchanged reapply, encrypted outputs/checkpoints, and preservation of unmanaged tuples at default request limits.
+- [x] 6.2 Add engine cases where default-only changes commit before HTTP 500 and where only some batch entries become observable; verify committed entries recover in the same apply without duplicate changes and unresolved entries retain individual partial identities and encrypted pending values.
+- [x] 6.3 Add engine coverage for provider restart/refresh/reapply of uncertain propagation, explicit acknowledgement, and accepted submission followed by failed reads; verify no hidden rollout replay and correct pending-state preservation in actual checkpoints.
+- [x] 6.4 Extend bulk fixture verification to record request counts, pacing, open-request maxima, queue cancellation, and single-project serialization; verify the recorded evidence distinguishes request reduction from rate-limit protection without asserting a real Convex quota.
+- [x] 6.5 Update `docs/testing.md` and relevant recovery examples with the offline bulk/500 scenarios and safe tuning; verify documented commands target fixtures and do not require or create live infrastructure.
 
 ## 7. Integration verification
 

@@ -138,6 +138,7 @@ func newHarnessWithPlugin(t *testing.T, fixture *testutil.API, program pulumi.Ru
 		"PULUMI_HOME": home, "PULUMI_BACKEND_URL": backend,
 		"PULUMI_CONFIG_PASSPHRASE": "local-fixture-passphrase", "PULUMI_CONFIG_PASSPHRASE_FILE": "",
 		"PULUMI_SKIP_UPDATE_CHECK": "true", "PULUMI_DISABLE_AUTOMATIC_PLUGIN_ACQUISITION": "true",
+		"PULUMI_HIDE_NOTIFICATIONS":     "true",
 		"PULUMI_IGNORE_AMBIENT_PLUGINS": "true", "PULUMI_ACCESS_TOKEN": "",
 		"HTTP_PROXY": proxy, "HTTPS_PROXY": proxy, "ALL_PROXY": proxy,
 		"http_proxy": proxy, "https_proxy": proxy, "all_proxy": proxy,

@@ -77,10 +77,20 @@ func variableEngineFixture(t *testing.T, fixture *testutil.API) *variableService
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		if len(body.Changes) != 1 {
-			t.Error("engine default-variable mutation did not isolate one tuple")
+		if len(body.Changes) == 0 {
+			t.Error("engine default-variable mutation contained no tuples")
 		}
+		seen := map[variableKey]bool{}
 		for _, change := range body.Changes {
+			key := variableKey{project, change.DeploymentType, change.Name}
+			if seen[key] {
+				t.Error("engine batch repeated a tuple")
+			}
+			seen[key] = true
+			if (change.Value.IsNull() || change.ApplyToExistingDeployments != nil && *change.ApplyToExistingDeployments) &&
+				len(body.Changes) != 1 {
+				t.Error("engine aggregated a propagation or deletion")
+			}
 			service.changes = append(service.changes, change)
 			if change.ApplyToExistingDeployments == nil {
 				t.Error("propagation default was not explicit")
@@ -89,7 +99,6 @@ func variableEngineFixture(t *testing.T, fixture *testutil.API) *variableService
 				// running deployment has applied this asynchronous request.
 				service.rollouts++
 			}
-			key := variableKey{project, change.DeploymentType, change.Name}
 			if change.Value.IsNull() {
 				delete(service.values, key)
 			} else if change.Value.IsSpecified() {

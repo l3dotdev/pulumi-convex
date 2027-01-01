@@ -28,14 +28,15 @@ dedicated-team requirements, separate privilege opt-ins, and cleanup receipts.
 
 ## Real Pulumi engine
 
-`pnpm test:engine` runs the installed Pulumi CLI (tested with 3.272.0) through
+`pnpm test:engine` runs the installed Pulumi CLI (including 3.272.0 and 3.284.0) through
 Automation API, using an inline fixture program rather than SDK mocks. It builds
 the native plugin into an isolated `PULUMI_HOME`, uses a private file backend,
 and verifies preview, update, refresh, and destroy through the engine.
 No Go consumer SDK is generated or published; the inline Go program is test
 infrastructure only.
 
-Automatic plugin acquisition, ambient plugins, update checks, cloud credentials,
+Automatic plugin acquisition, ambient plugins, update checks, public notification
+fetching (`PULUMI_HIDE_NOTIFICATIONS`), cloud credentials,
 and ambient Convex credentials are disabled/cleared for child CLI operations.
 Outbound HTTP proxy traffic is sent to the rejecting fixture, while loopback RPC
 and fixture traffic remain allowed. Test directories include spaces to exercise
@@ -46,6 +47,46 @@ stack. The harness never installs or upgrades Pulumi automatically.
 for precise unknown/secret/partial-state checks. Engine tests are build-tagged
 `engine`; lint/vet explicitly include the engine and acceptance build tags
 without executing any live tests.
+
+### Bulk defaults and ambiguous server outcomes
+
+`TestDefaultVariableEngineBulkHundredConverges` creates 100 independently owned
+defaults at the provider's default five requests/second and five-request limit.
+It exercises default batching and batch size 1, one successful apply, encrypted
+checkpoints/outputs, read-only refresh, and mutation-free unchanged reapply.
+Unmanaged tuples remain untouched. Write-count reduction is asserted without
+assuming every run collects identical batches; one observed run used 7 shared
+write requests rather than 100 individual writes.
+
+`TestDefaultVariableEngineBulkAmbiguousOutcomes` applies changes before HTTP 500,
+including a fixture-only partially visible batch. Confirmed tuples complete,
+unconfirmed tuples retain IDs and encrypted `pendingValue`, and late visibility
+repairs state without replay. This models possible outcomes, not a claim about
+Convex's actual batch atomicity.
+
+`TestDefaultVariableEnginePropagationRecoveryAcrossRestarts` distinguishes
+uncertain rollout submission from accepted submission followed by failed reads.
+Each CLI operation starts a fresh provider, proving checkpoint-based recovery.
+It verifies explicit policy-disable acknowledgement before a deliberate new
+submission, without assuming that an earlier rollout was canceled.
+
+Fixture records include start/finish times and report peak handler overlap.
+The bulk engine case checks the paced envelope and non-overlapping same-project
+writes. Controlled-clock Management API tests use `RequestProbe` to measure exact
+start spacing and open response bodies across 120 callers, including a canceled
+queued caller that never reaches the transport. These are offline provider-limit
+checks, not measurements of upstream quotas.
+
+From `provider/`, run the focused offline cases with:
+
+```sh
+go test ./internal/management ./internal/resources ./internal/testutil
+go test -tags=engine ./tests/engine -run 'TestDefaultVariableEngine(Bulk|PropagationRecovery)' -timeout=10m
+```
+
+`pnpm test:race` additionally requires CGO enabled and a Go-compatible C compiler
+on PATH. A missing compiler is a verification blocker, not a passed race check.
+No command above uses live Convex credentials or creates live infrastructure.
 
 Credential engine cases cover all four families, generated/fixed-name ordering,
 explicit expiration replacement, expired metadata-only import, unchanged
