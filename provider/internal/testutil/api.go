@@ -21,6 +21,8 @@ import (
 const maximumRequestBytes = 1 << 20
 
 type Record struct {
+	Started  time.Time
+	Finished time.Time
 	Method   string
 	Path     string
 	RawQuery string
@@ -35,6 +37,8 @@ type API struct {
 	mu        sync.Mutex
 	records   []Record
 	report    func(string, ...any)
+	active    int
+	peak      int
 }
 
 func NewAPI(t testing.TB) *API {
@@ -98,11 +102,21 @@ func (a *API) serve(w http.ResponseWriter, request *http.Request) {
 		}
 	}
 	a.mu.Lock()
+	index := len(a.records)
+	a.active++
+	a.peak = max(a.peak, a.active)
 	a.records = append(a.records, Record{
-		Method: request.Method, Path: request.URL.Path, RawQuery: request.URL.RawQuery,
+		Started: time.Now(),
+		Method:  request.Method, Path: request.URL.Path, RawQuery: request.URL.RawQuery,
 		Header: header, Body: slices.Clone(body),
 	})
 	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.records[index].Finished = time.Now()
+		a.active--
+	}()
 	if _, pattern := a.mux.Handler(request); pattern == "" {
 		a.report("unexpected Management API fixture request: method/path is not registered")
 		w.WriteHeader(http.StatusInternalServerError)
@@ -120,6 +134,14 @@ func (a *API) Records() []Record {
 		records[i].Body = slices.Clone(records[i].Body)
 	}
 	return records
+}
+
+// PeakRequests measures fixture handler overlap, not client body consumption.
+// RequestProbe supplies the complementary client-side open-body measurement.
+func (a *API) PeakRequests() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.peak
 }
 
 func (a *API) WriteCount() int {

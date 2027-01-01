@@ -2,9 +2,9 @@
 
 ## 1. Contract evidence and bulk fixtures
 
-- [ ] 1.1 Record multi-change default-variable request evidence, success semantics, provider size bounds, and unknown atomicity in `provider/api/evidence/`; verify references against the pinned contract and authorized upstream source/docs, without performing live writes, and explicitly record whether the aggregation gate passes.
-- [ ] 1.2 Extend default-variable fixtures to track individual tuple changes separately from HTTP requests and optionally apply all, some, or no changes before returning HTTP 500 or losing the response; verify standalone fixture tests reproduce committed-error and partial-batch observations without asserting upstream atomicity.
-- [ ] 1.3 Add controlled clock/wait and transport instrumentation for start times, open bodies, peak concurrency, and response phases; verify deterministic fixture tests can detect excess concurrency/rate and distinguish cancellation before and after dispatch.
+- [x] 1.1 Record multi-change default-variable request evidence, success semantics, provider size bounds, and unknown atomicity in `provider/api/evidence/`; verify references against the pinned contract and authorized upstream source/docs, without performing live writes, and explicitly record whether the aggregation gate passes.
+- [x] 1.2 Extend default-variable fixtures to track individual tuple changes separately from HTTP requests and optionally apply all, some, or no changes before returning HTTP 500 or losing the response; verify standalone fixture tests reproduce committed-error and partial-batch observations without asserting upstream atomicity.
+- [x] 1.3 Add controlled clock/wait and transport instrumentation for start times, open bodies, peak concurrency, and response phases; verify deterministic fixture tests can detect excess concurrency/rate and distinguish cancellation before and after dispatch.
 
 ## 2. Shared admission control and configuration
 
