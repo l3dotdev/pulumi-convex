@@ -38,17 +38,22 @@ still execute.
 See [configuration](https://github.com/l3dotdev/pulumi-convex/blob/v1.1.0/docs/configuration.md)
 and [default-variable recovery](https://github.com/l3dotdev/pulumi-convex/blob/v1.1.0/docs/default-environment-variable.md).
 
-## GitHub assets only
+## Install
+
+```sh
+pnpm add @pulumi/pulumi @l3dev/pulumi-convex@1.1.0
+```
+
+[@l3dev/pulumi-convex@1.1.0](https://www.npmjs.com/package/@l3dev/pulumi-convex/v/1.1.0)
+is published on npm, with `latest` pointing to `1.1.0`. Its tarball matches the
+reviewed SDK attached to this release.
 
 This release contains native provider archives for Windows x64
 and Linux/macOS x64 and arm64, checksums, a source-attributed manifest, the MIT
-license, and the matching SDK tarball. npm publication is deferred to the
-maintainer; this release does not claim `@l3dev/pulumi-convex@1.1.0` is available
-from npm.
+license, and the matching SDK tarball.
 
-After publication, install the attached SDK tarball with its runtime dependencies
-using your package manager. Pulumi uses its metadata to acquire the matching
-native provider from this GitHub release.
+Pulumi uses the installed SDK's metadata to acquire the matching native provider
+from this GitHub release. Consumers do not need Go installed.
 
 ## Verification scope and limitations
 

@@ -5,11 +5,23 @@
 - [GitHub v1.1.0](https://github.com/l3dotdev/pulumi-convex/releases/tag/v1.1.0)
   was published at **2027-01-01 14:48:31 UTC**, with five native archives, the
   matching SDK tarball, MIT license, checksums, and release manifest (nine assets).
-- **npm publication is deferred to the maintainer.** No npm publish command or
-  dist-tag update was performed. The attached SDK tarball is ready for later
-  manual publication; do not substitute a newly packed directory.
+- [@l3dev/pulumi-convex@1.1.0](https://www.npmjs.com/package/@l3dev/pulumi-convex/v/1.1.0)
+  was published by the maintainer at **2027-01-01 18:45:45 UTC**. Public registry
+  metadata observed at **18:51:08 UTC** lists `latest: 1.1.0` and the reviewed
+  SDK's exact SHA-512 integrity.
 - Public asset integrity and uncached Windows x64 SDK/plugin acquisition and
   safe engine preview **passed** at 14:48 UTC.
+- A fresh registry-based consumer installation, runtime/declaration checks, and
+  uncached Windows x64 automatic plugin acquisition and safe preview **passed**
+  at 18:53 UTC, without Go, URL overrides, or live Convex requests.
+
+The initial npm authentication check returned HTTP 401; login resolved that
+blocker. The agent's later exact-tarball publication attempt stopped with
+`EOTP`. The maintainer then completed publication through the interactive
+authentication flow. Earlier registry reads, including the uncached read at
+18:44:36 UTC, still showed no 1.1.0; the later read confirmed publication.
+The agent did not repeat publishing or mutate dist-tags during verification.
+No token, OTP, or authentication URL is recorded here.
 
 ## Source and native verification
 
@@ -90,3 +102,36 @@ execution. Their native execution evidence is the passing CI matrix above.
 The existing [live verification limitations](live-verification.md) are unchanged:
 there was no new live acceptance run, live Pulumi-engine convergence remains
 unverified, and restricted team creation remains disabled.
+
+## Published npm consumer verification
+
+The post-publication test passed between
+**2027-01-01 18:52:53 and 18:53:13 UTC**:
+
+- The public registry identified `@l3dev/pulumi-convex@1.1.0`, published at
+  18:45:45 UTC, with `latest: 1.1.0`.
+- Downloaded the actual registry tarball and byte-compared it against the reviewed
+  66,461-byte GitHub release payload. SHA-256 matched the payload table above;
+  registry SHA-1 was `c253c99e79ea97d5222be2bd7d4e6f5dc1cf43a3`, and SHA-512
+  integrity was
+  `sha512-ueKqMxAUhIigeXlousDmQzN544qmUAAUWyXwmJ5jPx8FTcOUroAZOJEBCZwD0z6RDpyTdRe6wsB+mr2EWBairg==`.
+- Installed by registry name/version and registry tarball resolution in a fresh
+  external consumer using an independent frozen lockfile. Dependency resolutions
+  reused the reviewed workspace lock and populated pnpm store, but the SDK was a
+  registry dependency, not a local tarball dependency or workspace link. Package
+  lifecycle scripts were disabled.
+- The installed package's version, canonical MIT license, runtime bindings, plugin
+  metadata, and strict declarations for the new scheduling inputs passed.
+- Its metadata automatically acquired Windows provider 1.1.0 from GitHub into an
+  empty plugin home, with no ambient provider, Go in the child PATH, or URL
+  override. The executable byte-matched the native CI build and reported 1.1.0.
+- A real preview against an isolated local file backend passed. The strict
+  loopback Management API fixture observed zero requests; no live Convex call
+  was performed.
+- Temporary consumer and plugin homes were removed. Metadata-only evidence is
+  retained in ignored
+  `.acceptance/release-v1.1.0-hosted/registry-acquisition.json`.
+
+The initial GitHub-only release manifest accurately records npm deferral at
+assembly time. Its published bytes were not overwritten after npm publication;
+this record documents the later registry status and verification separately.

@@ -1,6 +1,6 @@
 # Release runbook
 
-## Published v1.1.0 (GitHub assets only)
+## Published v1.1.0 (GitHub and npm)
 
 [GitHub v1.1.0](https://github.com/l3dotdev/pulumi-convex/releases/tag/v1.1.0)
 is published from `2ee242e84cf91b26764f194b51251e40ddcaa409`, after
@@ -19,15 +19,20 @@ a safe engine preview, native binary/version matching, and checksum checks
 **passed**. See the [v1.1.0 distribution verification](release-verification-v1.1.0.md)
 for source identity, payload hashes, timing, and verification limits.
 
-The SDK tarball is included for later manual npm publication by the maintainer.
-**No npm publication or dist-tag change was performed for v1.1.0.** Publish only
-the reviewed tarball, not a newly repacked directory, after reviewing the hosted
-acquisition evidence. No additional live Convex operations are authorized.
+The maintainer subsequently published
+[@l3dev/pulumi-convex@1.1.0](https://www.npmjs.com/package/@l3dev/pulumi-convex/v/1.1.0)
+at **2027-01-01 18:45:45 UTC**. The public npm registry lists `latest: 1.1.0`,
+and the downloaded registry tarball byte-matches the reviewed release tarball.
+A fresh registry-based consumer installation, runtime/declaration checks, and
+uncached Windows x64 automatic acquisition and safe engine preview passed at
+18:53 UTC, without Go or URL overrides. The original GitHub-only release manifest
+records npm deferral at assembly time; those published asset bytes are unchanged.
+No additional live Convex operations are authorized.
 
 ## Published v1.0.0 history
 
 **GitHub v1.0.0 and @l3dev/pulumi-convex@1.0.0 are published and verified.**
-The npm `latest` tag points to `1.0.0`.
+At that release, npm `latest` pointed to `1.0.0`.
 See the [distribution verification record](release-verification.md) for exact
 source revisions, downloaded checksums, hosted-acquisition results and npm status.
 No additional live Convex mutation or paid-plan upgrade is authorized by this
