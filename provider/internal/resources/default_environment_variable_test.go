@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/l3dev/pulumi-convex/provider/internal/api"
+	"github.com/l3dev/pulumi-convex/provider/internal/configuration"
 	"github.com/l3dev/pulumi-convex/provider/internal/identity"
 	"github.com/l3dev/pulumi-convex/provider/internal/management"
 	"github.com/l3dev/pulumi-convex/provider/internal/testutil"
@@ -40,6 +41,13 @@ type defaultVariableFixture struct {
 func newDefaultVariableFixture(t *testing.T, projectID int64) (context.Context, *testutil.API, *defaultVariableFixture) {
 	t.Helper()
 	ctx, fixture, _ := newDeploymentFixture(t, projectID, Production, "aws-us-east-1", "https://calm-cow-456.convex.cloud")
+	if err := configuration.FromContext(ctx).Configure(t.Context(), p.ConfigureRequest{Args: property.NewMap(map[string]property.Value{
+		"accessToken": property.New("fixture-token"), "endpoint": property.New(fixture.URL()),
+		"insecureDevelopment": property.New(true), "teamId": property.New("1"), "maxRetries": property.New(float64(0)),
+		"defaultVariableBatchSize": property.New(float64(1)),
+	})}); err != nil {
+		t.Fatal(err)
+	}
 	remote := &defaultVariableFixture{values: map[defaultTuple]string{}}
 	checkProject := func(r *http.Request) {
 		t.Helper()
@@ -105,8 +113,20 @@ func newDefaultVariableFixture(t *testing.T, projectID int64) (context.Context, 
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		if len(body.Changes) != 1 {
-			t.Error("mutation did not own exactly one default-variable tuple")
+		if len(body.Changes) == 0 {
+			t.Error("mutation contained no default-variable tuples")
+		}
+		seen := map[defaultTuple]bool{}
+		for _, change := range body.Changes {
+			key := defaultTuple{DeploymentType(change.DeploymentType), change.Name}
+			if seen[key] {
+				t.Error("batch repeated a tuple instead of retaining separate intents")
+			}
+			seen[key] = true
+			if (change.Value.IsNull() || change.ApplyToExistingDeployments != nil && *change.ApplyToExistingDeployments) &&
+				len(body.Changes) != 1 {
+				t.Error("propagation or deletion was aggregated")
+			}
 		}
 		remote.changes = append(remote.changes, body.Changes...)
 		if remote.writeStatus != 0 {

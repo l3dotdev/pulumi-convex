@@ -55,6 +55,7 @@ export class Provider extends pulumi.ProviderResource {
         {
             resourceInputs["accessToken"] = args?.accessToken ? pulumi.secret(args.accessToken) : undefined;
             resourceInputs["credentialContext"] = args?.credentialContext;
+            resourceInputs["defaultVariableBatchSize"] = pulumi.output(args?.defaultVariableBatchSize).apply(JSON.stringify);
             resourceInputs["endpoint"] = args?.endpoint;
             resourceInputs["insecureDevelopment"] = pulumi.output(args?.insecureDevelopment).apply(JSON.stringify);
             resourceInputs["maxConcurrentRequests"] = pulumi.output(args?.maxConcurrentRequests).apply(JSON.stringify);
@@ -84,6 +85,10 @@ export interface ProviderArgs {
      * Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership.
      */
     credentialContext?: pulumi.Input<enums.CredentialContext | undefined>;
+    /**
+     * Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual.
+     */
+    defaultVariableBatchSize?: pulumi.Input<number | undefined>;
     /**
      * Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1.
      */

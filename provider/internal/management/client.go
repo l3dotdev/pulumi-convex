@@ -20,16 +20,20 @@ import (
 
 const DefaultEndpoint = "https://api.convex.dev/v1"
 
+// Verified by api/evidence/default-variable-batching.md; not a live guarantee.
+const DefaultVariableBatchingVerified = true
+
 type Options struct {
-	AccessToken           *string
-	Endpoint              *string
-	InsecureDevelopment   bool
-	Timeout               time.Duration
-	MaxRetries            *int
-	RetryMinDelay         time.Duration
-	RetryMaxDelay         time.Duration
-	MaxConcurrentRequests *int
-	RequestsPerSecond     *float64
+	AccessToken              *string
+	Endpoint                 *string
+	InsecureDevelopment      bool
+	Timeout                  time.Duration
+	MaxRetries               *int
+	RetryMinDelay            time.Duration
+	RetryMaxDelay            time.Duration
+	MaxConcurrentRequests    *int
+	RequestsPerSecond        *float64
+	DefaultVariableBatchSize *int
 	// Transport permits isolated TLS/fixture transports. The client always
 	// retains its own authentication and redirect policy.
 	Transport http.RoundTripper
@@ -44,6 +48,7 @@ type Config struct {
 	retryMax    time.Duration
 	concurrent  int
 	rate        float64
+	batchSize   int
 }
 
 // ResolveConfig snapshots environment defaults without changing the process.
@@ -90,19 +95,26 @@ func ResolveConfig(options Options, lookup func(string) string) (Config, error) 
 		maximum < minimum || maximum > time.Minute {
 		return Config{}, errors.New("retry settings require 0–10 retries and 1ms <= minDelay <= maxDelay <= 1m")
 	}
-	concurrent, rate := 5, float64(5)
+	concurrent, rate, batchSize := 5, float64(5), 20
+	if !DefaultVariableBatchingVerified {
+		batchSize = 1
+	}
 	if options.MaxConcurrentRequests != nil {
 		concurrent = *options.MaxConcurrentRequests
 	}
 	if options.RequestsPerSecond != nil {
 		rate = *options.RequestsPerSecond
 	}
-	if concurrent < 1 || concurrent > 64 || math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0.1 || rate > 100 {
-		return Config{}, errors.New("request settings require 1–64 concurrent requests and 0.1–100 requests/second")
+	if options.DefaultVariableBatchSize != nil {
+		batchSize = *options.DefaultVariableBatchSize
+	}
+	if concurrent < 1 || concurrent > 64 || math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0.1 || rate > 100 ||
+		batchSize < 1 || batchSize > 50 || (!DefaultVariableBatchingVerified && batchSize > 1) {
+		return Config{}, errors.New("request settings require 1–64 concurrent requests, 0.1–100 requests/second, and 1–50 verified batch entries")
 	}
 	return Config{
 		accessToken: token, endpoint: base, timeout: timeout, retries: retries, retryMin: minimum, retryMax: maximum,
-		concurrent: concurrent, rate: rate,
+		concurrent: concurrent, rate: rate, batchSize: batchSize,
 	}, nil
 }
 
@@ -134,6 +146,9 @@ type Client struct {
 	http      *http.Client
 	wait      func(context.Context, time.Duration) error
 	admission *admission
+	writesMu  sync.Mutex
+	writes    map[int64]*defaultVariableQueue
+	tuples    map[defaultVariableTuple][]*defaultVariableTurn
 }
 
 func New(options Options) (*Client, error) {
@@ -198,6 +213,12 @@ func (c *Client) Do(request *http.Request) (*http.Response, error) {
 		// requests replayable on a reused connection.
 		copy.Header.Del("Idempotency-Key")
 		copy.Header.Del("X-Idempotency-Key")
+	}
+	if hook, ok := ctx.Value(dispatchHookKey{}).(dispatchHook); ok {
+		if err := hook(copy); err != nil {
+			finish()
+			return nil, &notDispatched{cause: err}
+		}
 	}
 	response, err := c.http.Do(copy)
 	if err != nil {

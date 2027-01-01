@@ -138,6 +138,11 @@ func (*DefaultEnvironmentVariable) Create(ctx context.Context, request infer.Cre
 	if err != nil {
 		return infer.CreateResponse[DefaultEnvironmentVariableState]{}, err
 	}
+	release, err := client.DefaultVariableTurn(ctx, projectID, api.DeploymentType(request.Inputs.DeploymentType), request.Inputs.Name)
+	if err != nil {
+		return infer.CreateResponse[DefaultEnvironmentVariableState]{}, err
+	}
+	defer release()
 	if err := writeDefaultVariable(ctx, client, projectID, request.Inputs, nullable.NewNullableWithValue(request.Inputs.Value)); err != nil {
 		if uncertainDefaultVariable(err) && !request.Inputs.ApplyToExistingDeployments {
 			observed, confirmed, _ := recoverDefaultVariable(ctx, client, projectID, request.Inputs)
@@ -223,6 +228,11 @@ func (*DefaultEnvironmentVariable) Update(ctx context.Context, request infer.Upd
 	if err != nil {
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{}, err
 	}
+	release, err := client.DefaultVariableTurn(ctx, projectID, api.DeploymentType(request.Inputs.DeploymentType), request.Inputs.Name)
+	if err != nil {
+		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: request.State}, err
+	}
+	defer release()
 	state, exists, err := readDefaultVariable(ctx, client, projectID, request.Inputs)
 	if err != nil {
 		return infer.UpdateResponse[DefaultEnvironmentVariableState]{Output: request.State}, err
@@ -268,6 +278,11 @@ func (*DefaultEnvironmentVariable) Delete(ctx context.Context, request infer.Del
 	if err != nil {
 		return infer.DeleteResponse{}, err
 	}
+	release, err := client.DefaultVariableTurn(ctx, projectID, api.DeploymentType(args.DeploymentType), args.Name)
+	if err != nil {
+		return infer.DeleteResponse{}, err
+	}
+	defer release()
 	_, exists, err := readDefaultVariable(ctx, client, projectID, args)
 	if isMissing(err) || err == nil && !exists && !args.ApplyToExistingDeployments {
 		return infer.DeleteResponse{}, nil
@@ -344,14 +359,10 @@ func readDefaultVariable(ctx context.Context, client *management.Client, project
 
 func writeDefaultVariable(ctx context.Context, client *management.Client, projectID int64, args DefaultEnvironmentVariableArgs, value nullable.Nullable[string]) error {
 	propagate := args.ApplyToExistingDeployments
-	body := api.UpdateDefaultEnvironmentVariablesArgs{Changes: []api.DefaultEnvironmentVariableChangeArgs{{
+	change := api.DefaultEnvironmentVariableChangeArgs{
 		Name: args.Name, DeploymentType: api.DeploymentType(args.DeploymentType), Value: value, ApplyToExistingDeployments: &propagate,
-	}}}
-	_, err := management.Call[struct{}](ctx, client, "POST /projects/{project_id}/update_default_environment_variables",
-		func(ctx context.Context, wire *api.Client) (*http.Response, error) {
-			return wire.UpdateDefaultEnvironmentVariables(ctx, projectID, body)
-		})
-	return err
+	}
+	return client.UpdateDefaultVariable(ctx, projectID, change)
 }
 
 func partialDefaultVariable(err error) error {

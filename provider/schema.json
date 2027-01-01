@@ -40,6 +40,10 @@
         "$ref": "#/types/convex:index:CredentialContext",
         "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
       },
+      "defaultVariableBatchSize": {
+        "type": "integer",
+        "description": "Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual."
+      },
       "endpoint": {
         "type": "string",
         "description": "Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1."
@@ -1083,6 +1087,10 @@
         "$ref": "#/types/convex:index:CredentialContext",
         "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
       },
+      "defaultVariableBatchSize": {
+        "type": "integer",
+        "description": "Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual."
+      },
       "endpoint": {
         "type": "string",
         "description": "Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1."
@@ -1129,6 +1137,10 @@
       "credentialContext": {
         "$ref": "#/types/convex:index:CredentialContext",
         "description": "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership."
+      },
+      "defaultVariableBatchSize": {
+        "type": "integer",
+        "description": "Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual."
       },
       "endpoint": {
         "type": "string",

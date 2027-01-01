@@ -56,7 +56,7 @@ func TestCheckConfigDefaultsAndPrecedence(t *testing.T) {
 	for key, expected := range map[string]float64{
 		"requestTimeoutSeconds": 60, "maxRetries": 3,
 		"retryMinDelayMilliseconds": 100, "retryMaxDelayMilliseconds": 5000,
-		"maxConcurrentRequests": 5, "requestsPerSecond": 5,
+		"maxConcurrentRequests": 5, "requestsPerSecond": 5, "defaultVariableBatchSize": 20,
 	} {
 		if explicit.Inputs.Get(key).AsNumber() != expected {
 			t.Fatalf("incorrect default for %s", key)
@@ -87,7 +87,7 @@ func TestConfigUnknownsNeverUseEnvironmentOrOldClient(t *testing.T) {
 	for _, field := range []string{
 		"accessToken", "endpoint", "teamId", "credentialContext", "requestTimeoutSeconds",
 		"insecureDevelopment", "maxRetries", "retryMinDelayMilliseconds", "retryMaxDelayMilliseconds",
-		"maxConcurrentRequests", "requestsPerSecond",
+		"maxConcurrentRequests", "requestsPerSecond", "defaultVariableBatchSize",
 	} {
 		inputs := baseInputs().Set(field, property.New(property.Computed))
 		checked, err := provider.CheckConfig(context.Background(), p.CheckRequest{Inputs: inputs})
@@ -134,7 +134,8 @@ func TestInvalidConfigIsSafeAndDoesNotFallBack(t *testing.T) {
 		{"maxConcurrentRequests", property.New(float64(0))}, {"maxConcurrentRequests", property.New(1.5)},
 		{"maxConcurrentRequests", property.New(float64(65))}, {"requestsPerSecond", property.New(0.01)},
 		{"requestsPerSecond", property.New(math.Inf(1))}, {"requestsPerSecond", property.New(math.NaN())},
-		{"requestsPerSecond", property.New(float64(101))},
+		{"requestsPerSecond", property.New(float64(101))}, {"defaultVariableBatchSize", property.New(float64(0))},
+		{"defaultVariableBatchSize", property.New(float64(51))}, {"defaultVariableBatchSize", property.New(1.5)},
 	} {
 		checked, err := provider.CheckConfig(context.Background(), p.CheckRequest{Inputs: baseInputs().Set(fixture.key, fixture.value)})
 		if err != nil || len(checked.Failures) == 0 {
@@ -165,6 +166,7 @@ func TestLegacyConfigScalarStrings(t *testing.T) {
 		Set("requestTimeoutSeconds", property.New("12.5")).
 		Set("maxConcurrentRequests", property.New("2")).
 		Set("requestsPerSecond", property.New("1.5")).
+		Set("defaultVariableBatchSize", property.New("1")).
 		Set("insecureDevelopment", property.New("true"))
 	checked, err := runtime.Check(context.Background(), p.CheckRequest{Inputs: inputs})
 	if err != nil || len(checked.Failures) != 0 || !checked.Inputs.Get("insecureDevelopment").IsBool() ||
@@ -176,7 +178,7 @@ func TestLegacyConfigScalarStrings(t *testing.T) {
 	}
 	config := runtime.Config()
 	if config.MaxRetries != 0 || config.RequestTimeoutSeconds != 12.5 ||
-		config.MaxConcurrentRequests != 2 || config.RequestsPerSecond != 1.5 {
+		config.MaxConcurrentRequests != 2 || config.RequestsPerSecond != 1.5 || config.DefaultVariableBatchSize != 1 {
 		t.Fatal("checked runtime configuration was not retained")
 	}
 }
@@ -258,7 +260,7 @@ func TestConfigurationSchemaAndCredentialEnum(t *testing.T) {
 		!enumRegistered {
 		t.Fatal("configuration schema lacks token secrecy, documentation, or credential context enum")
 	}
-	for _, field := range []string{"maxConcurrentRequests", "requestsPerSecond"} {
+	for _, field := range []string{"maxConcurrentRequests", "requestsPerSecond", "defaultVariableBatchSize"} {
 		if schema.InputProperties[field].Description == "" {
 			t.Fatalf("missing scheduling configuration schema: %s", field)
 		}

@@ -4,19 +4,20 @@ Default providers read the `convex` Pulumi configuration namespace. Explicit
 provider instances use the same inputs and can be passed through standard
 resource/invoke options. No process-wide environment is modified.
 
-| Input                       | Environment fallback  | Default / constraints                     |
-| --------------------------- | --------------------- | ----------------------------------------- |
-| `accessToken`               | `CONVEX_ACCESS_TOKEN` | Required when known; secret               |
-| `endpoint`                  | `CONVEX_ENDPOINT`     | `https://api.convex.dev/v1`               |
-| `teamId`                    | `CONVEX_TEAM_ID`      | Optional nonnegative decimal int64 string |
-| `insecureDevelopment`       | None                  | `false`; explicit opt-in for HTTP         |
-| `requestTimeoutSeconds`     | None                  | `60`; 0.001–900                           |
-| `maxRetries`                | None                  | `3`; integer 0–10, safe reads only        |
-| `retryMinDelayMilliseconds` | None                  | `100`; 1–60000                            |
-| `retryMaxDelayMilliseconds` | None                  | `5000`; at least the base, at most 60000  |
-| `credentialContext`         | None                  | `unknown`                                 |
-| `maxConcurrentRequests`     | None                  | `5`; integer 1–64, per provider           |
-| `requestsPerSecond`         | None                  | `5`; finite 0.1–100, paced starts         |
+| Input                       | Environment fallback  | Default / constraints                      |
+| --------------------------- | --------------------- | ------------------------------------------ |
+| `accessToken`               | `CONVEX_ACCESS_TOKEN` | Required when known; secret                |
+| `endpoint`                  | `CONVEX_ENDPOINT`     | `https://api.convex.dev/v1`                |
+| `teamId`                    | `CONVEX_TEAM_ID`      | Optional nonnegative decimal int64 string  |
+| `insecureDevelopment`       | None                  | `false`; explicit opt-in for HTTP          |
+| `requestTimeoutSeconds`     | None                  | `60`; 0.001–900                            |
+| `maxRetries`                | None                  | `3`; integer 0–10, safe reads only         |
+| `retryMinDelayMilliseconds` | None                  | `100`; 1–60000                             |
+| `retryMaxDelayMilliseconds` | None                  | `5000`; at least the base, at most 60000   |
+| `credentialContext`         | None                  | `unknown`                                  |
+| `maxConcurrentRequests`     | None                  | `5`; integer 1–64, per provider            |
+| `requestsPerSecond`         | None                  | `5`; finite 0.1–100, paced starts          |
+| `defaultVariableBatchSize`  | None                  | `20`; integer 1–50; 1 disables aggregation |
 
 Explicit values take precedence over environment defaults. An explicit empty
 token is invalid, not an invitation to use a different identity. Environment

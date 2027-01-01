@@ -3,8 +3,10 @@ package resources
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,6 +19,10 @@ import (
 )
 
 func newRecoveringDefaultVariables(t *testing.T) (context.Context, *testutil.API, *testutil.DefaultVariables) {
+	return newRecoveringDefaultVariablesWithBatch(t, 1)
+}
+
+func newRecoveringDefaultVariablesWithBatch(t *testing.T, batchSize int) (context.Context, *testutil.API, *testutil.DefaultVariables) {
 	t.Helper()
 	fixture := testutil.NewAPI(t)
 	service := testutil.NewDefaultVariables(t, fixture)
@@ -24,7 +30,7 @@ func newRecoveringDefaultVariables(t *testing.T) (context.Context, *testutil.API
 	if err := runtime.Configure(t.Context(), p.ConfigureRequest{Args: property.NewMap(map[string]property.Value{
 		"accessToken": property.New("fixture-token"), "endpoint": property.New(fixture.URL()),
 		"insecureDevelopment": property.New(true), "maxRetries": property.New(float64(0)),
-		"requestsPerSecond": property.New(float64(100)),
+		"requestsPerSecond": property.New(float64(100)), "defaultVariableBatchSize": property.New(float64(batchSize)),
 	})}); err != nil {
 		t.Fatal(err)
 	}
@@ -278,5 +284,90 @@ func TestDefaultVariablePropagationAcknowledgementRequiresSavedTransition(t *tes
 	})
 	if err != nil || !submitted.Output.ApplyToExistingDeployments || submitted.Output.MutationOutcome != nil || fixture.WriteCount() != 2 {
 		t.Fatal("explicit saved false-to-true transition did not submit exactly one new rollout")
+	}
+}
+
+func TestDefaultVariableBatchIndependentOutcomes(t *testing.T) {
+	for _, mode := range []string{"success", "committed500", "lost", "partial"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Parallel()
+			ctx, fixture, service := newRecoveringDefaultVariablesWithBatch(t, 2)
+			behavior := testutil.DefaultVariableBehavior{}
+			switch mode {
+			case "committed500":
+				behavior.Status = 500
+			case "lost":
+				behavior.LoseResponse = true
+			case "partial":
+				one := 1
+				behavior.Status, behavior.ApplyLimit = 500, &one
+			}
+			service.SetBehavior(behavior)
+			unmanaged := testutil.DefaultVariableKey{Project: 1, Type: api.DeploymentTypeDev, Name: "CONFIG_0"}
+			service.Set(unmanaged, "unmanaged-secret")
+			type result struct {
+				index    int
+				response infer.CreateResponse[DefaultEnvironmentVariableState]
+				err      error
+			}
+			results := make(chan result, 2)
+			start := make(chan struct{})
+			var ready sync.WaitGroup
+			ready.Add(2)
+			for index := range 2 {
+				go func() {
+					ready.Done()
+					<-start
+					response, err := (&DefaultEnvironmentVariable{}).Create(ctx, infer.CreateRequest[DefaultEnvironmentVariableArgs]{
+						Inputs: DefaultEnvironmentVariableArgs{ProjectID: "1", DeploymentType: Production,
+							Name: fmt.Sprintf("CONFIG_%d", index), Value: fmt.Sprintf("batch-secret-%d", index)},
+					})
+					results <- result{index: index, response: response, err: err}
+				}()
+			}
+			ready.Wait()
+			close(start)
+			confirmed := 0
+			for range 2 {
+				result := <-results
+				name, value := fmt.Sprintf("CONFIG_%d", result.index), fmt.Sprintf("batch-secret-%d", result.index)
+				if result.response.ID != "v1/default-variable/1/prod/"+name {
+					t.Fatal("batch entry lost independent tuple identity")
+				}
+				if result.err == nil {
+					confirmed++
+					if !result.response.Output.MetadataComplete || result.response.Output.Value != value ||
+						result.response.Output.MutationOutcome != nil {
+						t.Fatal("confirmed batch entry did not receive authoritative metadata")
+					}
+				} else {
+					var partial infer.ResourceInitFailedError
+					if !errors.As(result.err, &partial) || result.response.Output.MutationOutcome == nil ||
+						*result.response.Output.MutationOutcome != defaultPending || result.response.Output.PendingValue == nil ||
+						*result.response.Output.PendingValue != value || strings.Contains(strings.Join(partial.Reasons, " "), value) {
+						t.Fatal("unconfirmed batch entry lost secret-safe recovery intent")
+					}
+				}
+			}
+			expected := 2
+			if mode == "partial" {
+				expected = 1
+			}
+			values, changes, requests := service.Snapshot()
+			if confirmed != expected || requests != 1 || fixture.WriteCount() != 1 || len(changes) != 2 ||
+				values[unmanaged] != "unmanaged-secret" {
+				t.Fatalf("batch was replayed, confused member outcomes, or changed unmanaged scope: confirmed=%d requests=%d", confirmed, requests)
+			}
+			for _, count := range changes {
+				if count != 1 {
+					t.Fatal("an individual batch change was submitted more than once")
+				}
+			}
+			for _, record := range fixture.Records() {
+				if record.Method == http.MethodGet && !strings.Contains(record.RawQuery, "deploymentType=prod") {
+					t.Fatal("batch verification did not preserve exact tuple filters")
+				}
+			}
+		})
 	}
 }

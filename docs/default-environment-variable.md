@@ -5,6 +5,47 @@ type, and variable name. Create/update upserts that tuple; deletion sends an
 explicit null for that tuple only. An empty string is a valid value, not deletion.
 The same name for another deployment type remains independently owned.
 
+Writes are coordinated per project within a configured provider. At most one
+default-variable write request is in flight for that project; other projects
+can progress through the provider's shared concurrency and pacing limits.
+Separate providers/processes do not coordinate. Propagation submissions and
+deletes remain individual requests with their original tuple scope. Set
+`defaultVariableBatchSize: 1` to keep default-only upserts individual as well.
+
+## Bulk writes
+
+Compatible pending default-only creates/updates for distinct tuples in one project
+can share the existing changes-array request. Collection waits at most 10 ms and
+is bounded by `defaultVariableBatchSize` (default 20, maximum 50) and a 256 KiB
+encoded aggregation target. A single larger value uses an individual request
+without truncation. Size 1 disables collection/aggregation. These are provider
+controls, not documented upstream quotas; see [batching evidence](../provider/api/evidence/default-variable-batching.md).
+
+Every resource keeps its own identity, filtered verification read, secret value,
+and result. Repeated intents for the same tuple are not deduplicated. Propagation
+and deletes are never aggregated. A canceled unsent member is removed, while
+cancellation after dispatch does not retract it or cancel live peers.
+
+A failed batch is not assumed atomic or rolled back. Ambiguous results are
+reconciled independently per tuple; the batch is never automatically resubmitted.
+Confirmation reads still generate traffic and use shared request limits.
+
+For an explicit provider, a conservative configuration is:
+
+```ts
+const provider = new convex.Provider("bounded", {
+  maxConcurrentRequests: 5,
+  requestsPerSecond: 5,
+  defaultVariableBatchSize: 20, // Use 1 to keep writes individual.
+  requestTimeoutSeconds: 60,
+});
+```
+
+The normal secret credential configuration/environment fallback still applies.
+Pass `{ provider }` to each variable resource. For larger queues, increase the
+logical timeout before raising request rates; a concurrency cap alone does not
+bound requests per second. Raising `maxRetries` does not enable mutation replay.
+
 Values are always secret inputs/outputs, including refresh and import. Do not
 put values in variable names, import IDs, logs, or stack exports without secret
 classification. Protect access to the Pulumi state backend.

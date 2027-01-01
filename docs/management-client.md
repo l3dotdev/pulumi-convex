@@ -70,6 +70,12 @@ canceled before dispatch is not reported as a possibly committed mutation.
 Cancellation after dispatch remains conservative. Clients do not share quotas,
 credentials, or cooldown state across provider instances.
 
+Default-variable writes additionally coordinate per project and aggregate only
+verified default-only upserts. Their [batching and recovery rules](default-environment-variable.md)
+preserve individual tuple ownership and do not change the `never` mutation retry
+policy. Batching reduces write requests, while admission control also protects
+verification reads and other resource types.
+
 ## Pagination and query filters
 
 Public list functions are single-page operations with explicit continuation

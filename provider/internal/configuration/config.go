@@ -48,6 +48,7 @@ type Config struct {
 	RetryMaxDelayMilliseconds float64            `pulumi:"retryMaxDelayMilliseconds,optional"`
 	MaxConcurrentRequests     int                `pulumi:"maxConcurrentRequests,optional"`
 	RequestsPerSecond         float64            `pulumi:"requestsPerSecond,optional"`
+	DefaultVariableBatchSize  int                `pulumi:"defaultVariableBatchSize,optional"`
 	CredentialContext         *CredentialContext `pulumi:"credentialContext,optional"`
 }
 
@@ -64,6 +65,7 @@ func (c *Config) Annotate(a infer.Annotator) {
 	a.Describe(&c.CredentialContext, "Explicit credential-family declaration. Defaults to unknown. This is not proof of remote authorization or OAuth-independent key ownership.")
 	a.Describe(&c.MaxConcurrentRequests, "Maximum outstanding Management API requests, including open response bodies (integer 1–64). Defaults to 5 per provider.")
 	a.Describe(&c.RequestsPerSecond, "Paced Management API request starts per second (0.1–100). Defaults to 5 per provider; not an upstream quota.")
+	a.Describe(&c.DefaultVariableBatchSize, "Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual.")
 }
 
 type Runtime struct {
@@ -78,6 +80,10 @@ type Runtime struct {
 
 // New snapshots environment defaults once per provider instance.
 func New(lookup func(string) string) *Runtime {
+	batchSize := float64(20)
+	if !management.DefaultVariableBatchingVerified {
+		batchSize = 1
+	}
 	defaults := property.NewMap(map[string]property.Value{
 		"endpoint":                  property.New(management.DefaultEndpoint),
 		"insecureDevelopment":       property.New(false),
@@ -88,6 +94,7 @@ func New(lookup func(string) string) *Runtime {
 		"credentialContext":         property.New(string(Unknown)),
 		"maxConcurrentRequests":     property.New(float64(5)),
 		"requestsPerSecond":         property.New(float64(5)),
+		"defaultVariableBatchSize":  property.New(batchSize),
 	})
 	for field, environment := range map[string]string{
 		"accessToken": "CONVEX_ACCESS_TOKEN", "endpoint": "CONVEX_ENDPOINT", "teamId": "CONVEX_TEAM_ID",
@@ -241,10 +248,11 @@ func (c Config) options() management.Options {
 	return management.Options{
 		AccessToken: &c.AccessToken, Endpoint: &c.Endpoint, InsecureDevelopment: c.InsecureDevelopment,
 		Timeout: time.Duration(c.RequestTimeoutSeconds * float64(time.Second)), MaxRetries: &c.MaxRetries,
-		RetryMinDelay:         time.Duration(c.RetryMinDelayMilliseconds * float64(time.Millisecond)),
-		RetryMaxDelay:         time.Duration(c.RetryMaxDelayMilliseconds * float64(time.Millisecond)),
-		MaxConcurrentRequests: &c.MaxConcurrentRequests,
-		RequestsPerSecond:     &c.RequestsPerSecond,
+		RetryMinDelay:            time.Duration(c.RetryMinDelayMilliseconds * float64(time.Millisecond)),
+		RetryMaxDelay:            time.Duration(c.RetryMaxDelayMilliseconds * float64(time.Millisecond)),
+		MaxConcurrentRequests:    &c.MaxConcurrentRequests,
+		RequestsPerSecond:        &c.RequestsPerSecond,
+		DefaultVariableBatchSize: &c.DefaultVariableBatchSize,
 	}
 }
 
@@ -303,7 +311,7 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 			fail("insecureDevelopment", "must be a boolean")
 		}
 	}
-	var retries, concurrent float64
+	var retries, concurrent, batchSize float64
 	numbers := []struct {
 		key         string
 		min, max    float64
@@ -316,6 +324,7 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 		{"maxRetries", 0, 10, true, &retries},
 		{"maxConcurrentRequests", 1, 64, true, &concurrent},
 		{"requestsPerSecond", 0.1, 100, false, &config.RequestsPerSecond},
+		{"defaultVariableBatchSize", 1, 50, true, &batchSize},
 	}
 	for _, field := range numbers {
 		value := inputs.Get(field.key)
@@ -341,6 +350,7 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 	}
 	config.MaxRetries = int(retries)
 	config.MaxConcurrentRequests = int(concurrent)
+	config.DefaultVariableBatchSize = int(batchSize)
 	if !inputs.Get("credentialContext").IsComputed() {
 		switch *config.CredentialContext {
 		case Unknown, PersonalAccessToken, TeamAccessToken, ProjectAccessToken, OAuth:
@@ -375,6 +385,9 @@ func decode(inputs property.Map) (Config, property.Map, []p.CheckFailure) {
 		}
 		if inputs.Get("requestsPerSecond").IsComputed() {
 			validation.RequestsPerSecond = 5
+		}
+		if inputs.Get("defaultVariableBatchSize").IsComputed() {
+			validation.DefaultVariableBatchSize = 1
 		}
 		if _, err := management.ResolveConfig(validation.options(), func(string) string { return "" }); err != nil {
 			fail("", err.Error())

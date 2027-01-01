@@ -33,6 +33,17 @@ Object.defineProperty(exports, "credentialContext", {
 });
 
 /**
+ * Maximum default-only upserts aggregated per project request (integer 1–50). Defaults to 20; 1 disables aggregation. Propagation and deletes stay individual.
+ */
+export declare const defaultVariableBatchSize: number | undefined;
+Object.defineProperty(exports, "defaultVariableBatchSize", {
+    get() {
+        return __config.getObject<number>("defaultVariableBatchSize");
+    },
+    enumerable: true,
+});
+
+/**
  * Management API base URL. Defaults to CONVEX_ENDPOINT or https://api.convex.dev/v1.
  */
 export declare const endpoint: string | undefined;

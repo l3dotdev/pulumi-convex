@@ -8,7 +8,7 @@
 
 ## 2. Shared admission control and configuration
 
-- [ ] 2.1 Add validated `maxConcurrentRequests`, `requestsPerSecond`, and `defaultVariableBatchSize` configuration/options with the defaults and evidence gate in `design.md`; verify config tests cover defaults, explicit providers, strings, nonfinite/out-of-range values, unknown preview values, and zero network access during checks.
+- [x] 2.1 Add validated `maxConcurrentRequests`, `requestsPerSecond`, and `defaultVariableBatchSize` configuration/options with the defaults and evidence gate in `design.md`; verify config tests cover defaults, explicit providers, strings, nonfinite/out-of-range values, unknown preview values, and zero network access during checks.
 - [x] 2.2 Implement per-client admission with paced FIFO-ready starts and permits held through response closure; verify management tests cover 100+ waiters, bodyless/error paths, exactly-once close, retry re-admission, no permit held during backoff, and independent providers.
 - [x] 2.3 Integrate 429 shared cooldown and bounded raw-call contexts while preserving `Call` deadlines; verify seconds/date guidance, malformed/missing guidance, concurrent cooldown extension, guidance beyond the retry maximum, and expiration without early dispatch.
 - [x] 2.4 Preserve reviewed unsent-versus-dispatched evidence through guarded-client errors, `Decode`, and `Call`; verify cancellation before admission/dispatch sends nothing and is not uncertain, whereas cancellation after dispatch remains uncertain, with no secret diagnostics or leaked permits.
@@ -16,9 +16,9 @@
 
 ## 3. Per-project default-variable coordination
 
-- [ ] 3.1 Add runtime-owned project coordination for all default-variable writes, initially using individual requests; verify unit tests prove one in-flight project write, progress across projects/providers, preserved tuple ordering, and no accidental merging of duplicate tuple intents.
-- [ ] 3.2 Integrate create, update, delete, and propagation paths with cancellation-aware queueing and idle coordinator cleanup; verify tests cover queued cancellation, in-flight completion, reconfiguration isolation, no retained workers/secrets, and unchanged preview/no-op behavior.
-- [ ] 3.3 Document project-local scope and unbatched propagation/deletion behavior alongside default-variable usage; verify existing lifecycle and propagation tests pass with batch size 1 and confirm other deployment types and unmanaged tuples remain untouched.
+- [x] 3.1 Add runtime-owned project coordination for all default-variable writes, initially using individual requests; verify unit tests prove one in-flight project write, progress across projects/providers, preserved tuple ordering, and no accidental merging of duplicate tuple intents.
+- [x] 3.2 Integrate create, update, delete, and propagation paths with cancellation-aware queueing and idle coordinator cleanup; verify tests cover queued cancellation, in-flight completion, reconfiguration isolation, no retained workers/secrets, and unchanged preview/no-op behavior.
+- [x] 3.3 Document project-local scope and unbatched propagation/deletion behavior alongside default-variable usage; verify existing lifecycle and propagation tests pass with batch size 1 and confirm other deployment types and unmanaged tuples remain untouched.
 
 ## 4. Ambiguous-outcome recovery and checkpoint state
 
@@ -31,11 +31,11 @@
 
 ## 5. Evidence-gated default-only micro-batching
 
-- [ ] 5.1 Implement bounded same-project default-only upsert aggregation after task 1.1 establishes eligibility, with a 10 ms collection window, configured entry cap, and encoded aggregate-size cap; verify batching tests cover timed flush, full flush, byte flush, large individual-value fallback, and no dependency on all stack resources arriving.
-- [ ] 5.2 Implement per-member cancellation and completion without letting one member cancel live peers; verify pre-dispatch removal, post-dispatch uncertainty, all-members cancellation, differing deadlines, and batch cleanup under deterministic tests and the race detector.
-- [ ] 5.3 Route successful batch entries through normal filtered verification and ambiguous entries through individual recovery; verify mixed confirmed/unconfirmed outcomes, lost responses, unchanged tuple ownership, and zero automatic batch resubmissions.
-- [ ] 5.4 Replace fixture assertions that equate ownership with exactly one change per HTTP request with per-tuple ownership assertions; verify propagation/deletion stay individual, a batch size of 1 preserves the fallback path, and repeated tuple intents are never deduplicated.
-- [ ] 5.5 Update API operation inventory evidence/restrictions and batching documentation without broadening mutation retry policy; verify contract checks and docs expose the verified gate, config fallback, and lack of assumed atomicity. If evidence is insufficient, keep aggregation disabled and explicitly report the batching implementation gate as blocked rather than marking unimplemented behavior complete.
+- [x] 5.1 Implement bounded same-project default-only upsert aggregation after task 1.1 establishes eligibility, with a 10 ms collection window, configured entry cap, and encoded aggregate-size cap; verify batching tests cover timed flush, full flush, byte flush, large individual-value fallback, and no dependency on all stack resources arriving.
+- [x] 5.2 Implement per-member cancellation and completion without letting one member cancel live peers; verify pre-dispatch removal, post-dispatch uncertainty, all-members cancellation, differing deadlines, and batch cleanup under deterministic tests and the race detector.
+- [x] 5.3 Route successful batch entries through normal filtered verification and ambiguous entries through individual recovery; verify mixed confirmed/unconfirmed outcomes, lost responses, unchanged tuple ownership, and zero automatic batch resubmissions.
+- [x] 5.4 Replace fixture assertions that equate ownership with exactly one change per HTTP request with per-tuple ownership assertions; verify propagation/deletion stay individual, a batch size of 1 preserves the fallback path, and repeated tuple intents are never deduplicated.
+- [x] 5.5 Update API operation inventory evidence/restrictions and batching documentation without broadening mutation retry policy; verify contract checks and docs expose the verified gate, config fallback, and lack of assumed atomicity. If evidence is insufficient, keep aggregation disabled and explicitly report the batching implementation gate as blocked rather than marking unimplemented behavior complete.
 
 ## 6. Bulk Pulumi engine coverage
 
