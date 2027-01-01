@@ -47,6 +47,6 @@
 
 ## 7. Integration verification
 
-- [ ] 7.1 Run `pnpm test`, `pnpm test:race`, and `pnpm test:engine`; verify all existing no-replay, provider-isolation, configuration, lifecycle, and new bulk suites pass without live credentials, or report environment blockers explicitly.
-- [ ] 7.2 Run `pnpm generate:check`, `pnpm contract:check`, `pnpm typecheck`, `pnpm test:sdk`, `pnpm lint`, and `pnpm format:check`; verify generated inputs/outputs, API evidence, SDK compatibility, and formatting are consistent with the implementation.
-- [ ] 7.3 Map every delta requirement/scenario to test or recorded evidence and run `openspec validate harden-bulk-resource-operations --strict`; verify no batching support or single-run recovery claim exceeds the evidence, and no application changes fall outside this plan.
+- [x] 7.1 Run `pnpm test`, `pnpm test:race`, and `pnpm test:engine`; verify all existing no-replay, provider-isolation, configuration, lifecycle, and new bulk suites pass without live credentials, or report environment blockers explicitly.
+- [x] 7.2 Run `pnpm generate:check`, `pnpm contract:check`, `pnpm typecheck`, `pnpm test:sdk`, `pnpm lint`, and `pnpm format:check`; verify generated inputs/outputs, API evidence, SDK compatibility, and formatting are consistent with the implementation.
+- [x] 7.3 Map every delta requirement/scenario to test or recorded evidence and run `openspec validate harden-bulk-resource-operations --strict`; verify no batching support or single-run recovery claim exceeds the evidence, and no application changes fall outside this plan.

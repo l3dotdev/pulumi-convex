@@ -87,6 +87,8 @@ go test -tags=engine ./tests/engine -run 'TestDefaultVariableEngine(Bulk|Propaga
 `pnpm test:race` additionally requires CGO enabled and a Go-compatible C compiler
 on PATH. A missing compiler is a verification blocker, not a passed race check.
 No command above uses live Convex credentials or creates live infrastructure.
+The [bulk verification map](bulk-verification.md) links all 33 delta scenarios
+to concrete tests or reviewed contract evidence.
 
 Credential engine cases cover all four families, generated/fixed-name ordering,
 explicit expiration replacement, expired metadata-only import, unchanged
